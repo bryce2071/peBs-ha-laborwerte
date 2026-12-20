@@ -9,7 +9,7 @@ ersetzt er den alten in der Tabelle; alle anderen Werte bleiben mit ihrem eigene
 | Quelle | Was | Wie |
 |---|---|---|
 | **peBs Assistent** (ab 1.74.0) | Laborbefunde (auch Arztbriefe mit Laborwerten), die im Assistenten hochgeladen werden oder über „00 Eingang“, Mail oder direkt über Paperless hereinkommen | Claude liest bei der Auswertung jeden Wert (Feld `labor`); Dienst `pebs_assistent.labor_belege` |
-| **Ältere Befunde** | im Assistenten schon ausgewertet, bevor es diese Integration gab, oder nur in Paperless | Karte › Zahnrad › „Jetzt nachholen“ (Dienst `nachholen` → `pebs_assistent.labor_nachholen`) – je Mal 6 Aufträge „Werte lesen“ (`art: labor`); Claude liest sie mit der nächsten geplanten Aufgabe |
+| **Ältere Befunde** | im Assistenten schon ausgewertet, bevor es diese Integration gab, oder nur in Paperless | Karte › Zahnrad › „Jetzt nachholen“ (Dienst `nachholen` → `pebs_assistent.labor_nachholen`) – je Schub 6 Aufträge „Werte lesen“ (`art: labor`); Claude liest sie mit der nächsten geplanten Aufgabe, der nächste Schub folgt von selbst, bis alle da sind |
 | **Neu lesen** | ein Befund, den Claude falsch oder unsicher gelesen hat | „Claude neu lesen lassen“ (Dienst `nachlesen`) – mit den Seitenbildern aus Paperless |
 
 Für Claude kostet das nichts extra: Es ist dieselbe geplante Aufgabe, die im Assistenten die Dokumente auswertet (keine

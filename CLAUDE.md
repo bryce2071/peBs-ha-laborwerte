@@ -35,7 +35,14 @@
   zum Ausblenden. Speicher: `befunde`, `hand` (je Befund `person`, `aus`, `aus_werte`), `namen` (je Schlüssel `zu`,
   `name`), `lesen` (Stand der Aufträge, `uebernommen`), `nachholen`, `entschieden`.
 - Neu gelesen (`werte_lesen` mit Schlüssel „d…“) bleibt, bis der Assistent das Dokument neu auswertet
-  (`kern._belege_uebernehmen` vergleicht `lesen[…].uebernommen` mit `stand`) – wie in peBs Einkäufe.
+  (`kern._belege_uebernehmen` vergleicht `lesen[…].uebernommen` mit `stand`) – wie in peBs Einkäufe. Ab 1.0.1: Der
+  Assistent (ab 1.74.1) schreibt die gelesenen Werte auch in die Auswertung des Dokuments und liefert es dann mit
+  `labor_belege`; der Befund bekommt dabei `quelle` „assistent“ – wird das Dokument dort gelöscht, verschwindet er
+  hier mit (`test_nachgelesener_befund_gehoert_dem_assistenten`). Befunde nur in Paperless (`p…`) bleiben „lesen“.
+- Nachholen ab 1.0.1: geht von selbst weiter (`kern._weiter_nachholen` am Ende von `aktualisieren` mit Teil „lesen“) –
+  solange der letzte Schub etwas abgegeben hat (`nachholen.neu`), noch etwas übrig ist (`rest`) und kein Auftrag mehr
+  offen ist. Aufträge, die der Assistent nicht mehr meldet, bekommen den Status „unbekannt“ (warten nicht ewig). Die
+  Karte zeigt oben „N Laborbefunde warten auf Claude“ mit dem nächsten Lauf (`_hinweiseHtml`).
 - Person ändern: liegt der Befund als Dokument im Assistenten, über `pebs_assistent.person` (gilt dann überall: Assistent,
   Kostenaufstellung, hier); sonst `hand[…].person`.
 - Karte: Bausteine „Position halten“, „Rückmeldung beim Speichern“, „Animierter Aktualisieren-Knopf“, „✕ zum Leeren“,

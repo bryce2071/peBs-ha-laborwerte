@@ -22,6 +22,7 @@ class Welt:
         self.lesen: list[dict] = []
         self.auftraege: list[dict] = []
         self.personen: list[dict] = []
+        self.nachholbar: list[int] = [701, 702]
         d = self.hass.services
         d.async_register("pebs_assistent", "offene_dokumente", lambda c: {})
         d.async_register("pebs_assistent", "labor_belege", lambda c: {"ok": True, "dokumente": self.dokumente})
@@ -37,9 +38,12 @@ class Welt:
         return {"ok": True, "auftrag": f"q{len(self.auftraege)}"}
 
     def _nachholen(self, call):
-        neu = [x for x in (701, 702) if x not in call.data.get("bekannte", [])]
+        """Wie der Assistent: höchstens max auf einmal, der Rest bleibt übrig."""
+        offen = [x for x in self.nachholbar if x not in call.data.get("bekannte", [])]
+        neu = offen[:call.data.get("max") or 6]
         self.auftraege += [{"paperless_id": x} for x in neu]
-        return {"ok": True, "gefunden": 2, "neu": neu, "rest": 0}
+        return {"ok": True, "gefunden": len(offen), "neu": neu, "rest": len(offen) - len(neu),
+                "neu_auftraege": [{"schluessel": f"p{x}", "auftrag": f"n{x}", "paperless_id": x} for x in neu]}
 
     def _person(self, call):
         self.personen.append(dict(call.data))
@@ -212,3 +216,80 @@ def test_unbekannter_dienst_und_entscheidung():
         assert not (await kern.async_dienst("assistent_entscheiden", {"id": "befund:x", "aktion": "aus"}))["ok"]
 
     asyncio.run(ablauf())
+
+
+
+def test_nachgelesener_befund_gehoert_dem_assistenten():
+    """Ab 1.0.1 (Assistent ab 1.74.1): Ein nachgeholter Befund, der als Dokument im Assistenten liegt, steht dort nach
+    dem Lesen mit seinen Werten – der Befund gehört dann dem Assistenten und verschwindet mit dem Dokument."""
+    async def ablauf():
+        welt = Welt()
+        welt.dokumente = []
+        kern = _kern(welt)
+        await kern.async_laden()
+        welt.lesen = [{"schluessel": "d7", "auftrag": "q7", "status": "beantwortet", "paperless_id": 507,
+                       "beantwortet": "2026-12-19T07:00:00+01:00", "dok": "d7", "person": "Anna",
+                       "labor": dict(BEFUND_ALT)}]
+        await kern.aktualisieren()
+        assert kern.sp["befunde"]["d7"]["quelle"] == "lesen"
+        assert {e["key"] for e in kern.daten()["werte"]["Anna"]} == {"hba1c", "ferritin"}
+        # der Assistent liefert das Dokument jetzt selbst (Stand der alten Auswertung, also älter als das Lesen)
+        welt.dokumente = [{"id": "d7", "paperless_id": 507, "titel": "Laborbefund alt", "person": "Anna",
+                           "stand": "2026-12-01T08:00:00+01:00", "datum": "2025-12-01", "labor": dict(BEFUND_ALT)}]
+        erg = await kern.aktualisieren()
+        assert erg["neu"] == erg["geaendert"] == erg["weg"] == 0
+        assert kern.sp["befunde"]["d7"]["quelle"] == "assistent" and kern.sp["befunde"]["d7"]["titel"] == "Laborbefund alt"
+        # im Assistenten gelöscht: hier auch weg
+        welt.dokumente = []
+        erg = await kern.aktualisieren()
+        assert erg["weg"] == 1 and kern.daten()["werte"] == {}
+
+    asyncio.run(ablauf())
+
+
+def test_nachholen_geht_von_selbst_weiter():
+    async def ablauf():
+        welt = Welt()
+        welt.dokumente = []
+        welt.nachholbar = list(range(801, 809))  # 8 ältere Befunde, 6 je Schub
+        kern = _kern(welt)
+        await kern.async_laden()
+        erg = await kern.async_dienst("nachholen", {})
+        assert erg["ok"] and kern.sp["nachholen"]["neu"] == 6 and kern.sp["nachholen"]["rest"] == 2
+        assert sum(1 for x in kern.sp["lesen"].values() if x["status"] == "geplant") == 6
+
+        def stand(status, nummern):
+            return [{"schluessel": f"p{x}", "auftrag": f"n{x}", "status": status, "paperless_id": x,
+                     **({"beantwortet": "2026-12-21T06:40:00+01:00", "antwort": "Kein Laborbefund."}
+                        if status == "beantwortet" else {})} for x in nummern]
+
+        # noch nicht alle gelesen: nichts Neues
+        welt.lesen = stand("beantwortet", range(801, 804)) + stand("faellig", range(804, 807))
+        await kern.aktualisieren("neu:lesen", teile={"lesen"})
+        assert len(welt.auftraege) == 6
+        # alle gelesen: der nächste Schub geht von selbst an Claude
+        welt.lesen = stand("beantwortet", range(801, 807))
+        await kern.aktualisieren("neu:lesen", teile={"lesen"})
+        assert len(welt.auftraege) == 8 and kern.sp["nachholen"]["neu"] == 2 and kern.sp["nachholen"]["rest"] == 0
+        # danach ist Schluss – auch wenn alles gelesen ist
+        welt.lesen = stand("beantwortet", range(801, 809))
+        await kern.aktualisieren("neu:lesen", teile={"lesen"})
+        await kern.aktualisieren()
+        assert len(welt.auftraege) == 8
+
+    asyncio.run(ablauf())
+
+
+def test_auftrag_den_der_assistent_nicht_mehr_kennt():
+    async def ablauf():
+        welt = Welt()
+        kern = _kern(welt)
+        await kern.async_laden()
+        await kern.aktualisieren()
+        assert (await kern.async_dienst("nachlesen", {"id": "d1"}))["ok"]
+        assert kern.daten()["lesen"]["d1"]["status"] == "geplant"
+        await kern.aktualisieren()  # der Assistent meldet keinen Auftrag dazu
+        assert kern.daten()["lesen"]["d1"]["status"] == "unbekannt"
+
+    asyncio.run(ablauf())
+

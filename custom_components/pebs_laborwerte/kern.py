@@ -176,7 +176,16 @@ class Kern:
             if fehler:
                 _LOGGER.warning("%s: %s", NAME, "; ".join(fehler))
         self._melden()
+        if "lesen" in teile and not fehler and self._weiter_nachholen():
+            await self._nachholen()
         return {"ok": not fehler, "fehler": "; ".join(fehler), **zahlen, "befunde": len(self.sp["befunde"])}
+
+    def _weiter_nachholen(self) -> bool:
+        """Nachholen geht von selbst weiter (ab 1.0.1): Es sind noch Befunde übrig, der letzte Schub hat welche an
+        Claude gegeben, und alle davon sind beantwortet. Gibt ein Schub nichts mehr ab, ist Schluss."""
+        n = self.sp["nachholen"]
+        return bool(n.get("rest") and n.get("neu") and not n.get("fehler") and self._hat(ASSISTENT_NACHHOLEN)
+                    and not any(x.get("status") in OFFEN for x in self.sp["lesen"].values()))
 
     def _belege_uebernehmen(self, dokumente: list[dict[str, Any]], zahlen: dict[str, int]) -> None:
         """Laborbefunde aus dem Assistenten: neue übernehmen, geänderte erneuern, verschwundene entfernen. Hat Claude
@@ -193,7 +202,10 @@ class Kern:
             alt = self.sp["befunde"].get(bid)
             if alt is not None and gelesen.get("uebernommen") and \
                     str(gelesen["uebernommen"]) >= str(d.get("stand") or ""):
-                alt.update(person=logik.txt(d.get("person"), 60), titel=logik.txt(d.get("titel"), 120), dok=bid)
+                # die Werte aus „Werte lesen“ bleiben; der Befund gehört ab jetzt dem Assistenten (ab 1.74.1 stehen
+                # sie dort am Dokument) – verschwindet das Dokument dort, verschwindet er hier mit
+                alt.update(person=logik.txt(d.get("person"), 60), titel=logik.txt(d.get("titel"), 120), dok=bid,
+                           quelle="assistent", abgeschlossen=bool(d.get("abgeschlossen")))
                 continue
             zustand, _h = logik.befund_uebernehmen(self.sp, bid, d["labor"], {
                 "quelle": "assistent", "dok": bid, "paperless_id": d.get("paperless_id"), "titel": d.get("titel"),
@@ -210,6 +222,10 @@ class Kern:
         """Antworten auf „Werte lesen“: ältere Befunde (d… ohne Werte im Assistenten, p<Paperless> nur in Paperless)
         und neu gelesene Befunde."""
         heute = dt_util.now().date()
+        gemeldet = {logik.kennung_sauber(e.get("schluessel")) for e in eintraege}
+        for bid, merk in self.sp["lesen"].items():
+            if merk.get("status") in OFFEN and bid not in gemeldet:
+                merk["status"] = "unbekannt"  # der Assistent kennt den Auftrag nicht (mehr)
         for e in eintraege:
             bid = logik.kennung_sauber(e.get("schluessel"))
             if not bid:

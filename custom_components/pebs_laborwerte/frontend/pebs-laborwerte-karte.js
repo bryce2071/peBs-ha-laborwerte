@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -2901,6 +2901,13 @@
       if (!d.assistent) {
         h.push(`<div class="hinweis offen"><ha-icon icon="mdi:alert-outline"></ha-icon><div><div class="t">peBs Assistent ab 1.74.0 nötig</div>Die Laborbefunde liest Claude über den peBs Assistenten. Bitte den Assistenten im Marketplace aktualisieren${q.assistent?.alt ? " – die eingerichtete Fassung kennt Laborbefunde noch nicht" : ""}.</div></div>`);
       }
+      // Befunde, die Claude noch liest (nachgeholt oder „neu lesen“) – sonst sieht die Tabelle leer bzw. unvollständig aus
+      const wartend = Object.values(d.lesen || {}).filter((x) => ["geplant", "faellig", "laeuft"].includes(x.status)).length;
+      if (wartend) {
+        const lauf = q.lesen?.naechster_lauf && Date.parse(q.lesen.naechster_lauf) > Date.now() ? ` (${zeit(q.lesen.naechster_lauf)})` : "";
+        const rest = d.nachholen?.rest ? ` Danach folgen ${d.nachholen.rest === 1 ? "ein weiterer" : `${d.nachholen.rest} weitere`} von selbst.` : "";
+        h.push(`<div class="hinweis"><ha-icon icon="mdi:robot-outline"></ha-icon><div><div class="t">${anzahl(wartend, "Laborbefund wartet", "Laborbefunde warten")} auf Claude</div><div class="klein">Claude liest ${wartend === 1 ? "ihn" : "sie"} beim nächsten Lauf${esc(lauf)} – die Werte erscheinen dann von selbst.${rest}</div></div></div>`);
+      }
       if (d.offen && this._aktuell() !== OHNE) {
         h.push(`<div class="hinweis offen"><ha-icon icon="mdi:account-question-outline"></ha-icon><div><div class="t">${d.offen === 1 ? "Ein Laborbefund" : `${d.offen} Laborbefunde`} ohne Person</div><div class="klein">Claude konnte nicht erkennen, für wen ${d.offen === 1 ? "er ist" : "sie sind"}.</div>
           <div class="knoepfe"><button class="k haupt" data-aktion="entscheiden"><ha-icon icon="mdi:scale-balance"></ha-icon>Im Assistenten zuordnen</button><button class="k" data-aktion="person|${OHNE}"><ha-icon icon="mdi:account-question-outline"></ha-icon>Hier zuordnen</button></div></div></div>`);
@@ -3107,7 +3114,7 @@
         ${quellen.map(([icon, t, u]) => `<div class="qz"><div><ha-icon icon="${icon}" style="--mdc-icon-size:16px"></ha-icon> ${esc(t)}</div><div></div><div class="u">${u}</div></div>`).join("")}
         ${fehler.length ? `<div class="fehlertext">${esc(fehler.join(" · "))}</div>` : ""}
         <h4><ha-icon icon="mdi:history"></ha-icon>Ältere Laborbefunde</h4>
-        <div class="klein">Befunde, die schon im peBs Assistenten (ausgewertet, bevor es peBs Laborwerte gab) oder nur in Paperless liegen, gibt „Jetzt nachholen“ zum Lesen an Claude – je Mal 6 Stück, mit der nächsten geplanten Aufgabe.</div>
+        <div class="klein">Befunde, die schon im peBs Assistenten (ausgewertet, bevor es peBs Laborwerte gab) oder nur in Paperless liegen, gibt „Jetzt nachholen“ zum Lesen an Claude – je Schub 6 Stück mit der nächsten geplanten Aufgabe. Sind sie gelesen, folgt der nächste Schub von selbst, bis alle da sind.</div>
         ${n.zeit ? `<div class="klein">Zuletzt ${esc(zeit(n.zeit))}: ${n.fehler ? `<span class="fehlertext">${esc(n.fehler)}</span>` : `${n.gefunden ?? 0} gefunden, ${n.neu ?? 0} an Claude gegeben${n.rest ? `, ${n.rest} noch übrig` : ""}${n.hinweis ? ` – ${esc(n.hinweis)}` : ""}`}</div>` : ""}
         <div class="knoepfe">${d.nachholen_moeglich ? `<button class="k" data-aktion="nachholen"><ha-icon icon="mdi:history"></ha-icon>Jetzt nachholen</button>` : `<span class="klein">Braucht peBs Assistent ab 1.74.0.</span>`}</div>
         <h4><ha-icon icon="mdi:call-merge"></ha-icon>Zusammengeführte und umbenannte Werte</h4>
@@ -3116,7 +3123,7 @@
           "<b>Hochladen</b>: den Befund im <b>peBs Assistenten</b> hochladen (Foto, Scan z. B. mit Genius Scan, oder das PDF aus dem Patientenportal) – oder in den Ordner „00 Eingang“ in Synology Drive legen, per Mail schicken oder direkt nach Paperless. Bei der nächsten Auswertung liest Claude jeden Wert mit Einheit, Referenzbereich und Datum der Abnahme.",
           "<b>Arztbriefe</b> mit Laborwerten zählen auch – Claude nimmt die Werte daraus, nicht den Brieftext.",
           "<b>Für wen?</b> Claude erkennt die Person am Befund (Patient). Ist es unklar, steht der Befund im peBs Assistenten unter „Zu entscheiden“ und hier im Reiter „Ohne Zuordnung“.",
-          "<b>Ältere Befunde</b>, die schon da sind, holt „Jetzt nachholen“ (oben).",
+          "<b>Ältere Befunde</b>, die schon da sind, holt „Jetzt nachholen“ (oben) – einmal antippen genügt, die Schübe folgen von selbst.",
         ])}
         <div class="klein" style="margin-top:6px">peBs Laborwerte ${esc(d.version || VERSION)} · Karte ${VERSION}</div>
       </div>`;
