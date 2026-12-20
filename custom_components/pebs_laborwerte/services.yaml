@@ -1,0 +1,110 @@
+daten:
+
+aktualisieren:
+
+namen:
+
+befund:
+  fields:
+    id:
+      required: true
+      example: "d1a2b3c4d5e"
+      selector:
+        text:
+    person:
+      example: "Anna"
+      selector:
+        text:
+    automatisch:
+      selector:
+        boolean:
+    aus:
+      selector:
+        boolean:
+
+wert:
+  fields:
+    befund:
+      required: true
+      selector:
+        text:
+    wert_id:
+      required: true
+      example: "hba1c@2026-12-01"
+      selector:
+        text:
+    aus:
+      selector:
+        boolean:
+
+zusammenfuehren:
+  fields:
+    aktion:
+      example: "zusammen"
+      selector:
+        select:
+          options:
+            - "zusammen"
+            - "trennen"
+            - "umbenennen"
+    von:
+      example: "blutzuckernuechtern"
+      selector:
+        text:
+    nach:
+      example: "glukosenuechtern"
+      selector:
+        text:
+    key:
+      selector:
+        text:
+    name:
+      selector:
+        text:
+
+nachholen:
+  fields:
+    sofort:
+      selector:
+        boolean:
+
+nachlesen:
+  fields:
+    id:
+      required: true
+      selector:
+        text:
+    grund:
+      selector:
+        text:
+          multiline: true
+    sofort:
+      selector:
+        boolean:
+
+assistent_offen:
+  fields:
+    mit_verworfen:
+      selector:
+        boolean:
+
+assistent_entscheiden:
+  fields:
+    id:
+      required: true
+      selector:
+        text:
+    aktion:
+      required: true
+      selector:
+        text:
+    werte:
+      selector:
+        object:
+
+verbund_suchen:
+  fields:
+    bezuege:
+      example: "[\"dokument:d1a2b3c4d5e\", \"paperless:512\"]"
+      selector:
+        object:

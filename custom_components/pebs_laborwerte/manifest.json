@@ -1,0 +1,15 @@
+{
+  "domain": "pebs_laborwerte",
+  "name": "peBs Laborwerte",
+  "after_dependencies": ["pebs_assistent", "lovelace"],
+  "codeowners": ["@bryce2071"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/bryce2071/peBs-ha-laborwerte",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/bryce2071/peBs-ha-laborwerte/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

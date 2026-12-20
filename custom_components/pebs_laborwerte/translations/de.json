@@ -1,0 +1,162 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "peBs Laborwerte",
+        "description": "Je Person die neuesten Laborwerte aus allen Befunden, jeder Wert mit seinem Datum. Die Befunde liest Claude über den peBs Assistenten (ab 1.74.0); ein neuerer Wert ersetzt den alten. Alles Weitere in der Karte."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Ist schon eingerichtet."
+    }
+  },
+  "services": {
+    "daten": {
+      "name": "Daten lesen",
+      "description": "Alles für die Karte: je Person der neueste Stand jedes Werts mit den früheren, die Befunde und der Stand der Quellen (nur Antwort, nur Administratoren).",
+      "fields": {}
+    },
+    "aktualisieren": {
+      "name": "Aktualisieren",
+      "description": "Laborbefunde und Aufträge „Werte lesen“ jetzt beim peBs Assistenten neu lesen.",
+      "fields": {}
+    },
+    "namen": {
+      "name": "Bekannte Werte",
+      "description": "Für den peBs Assistenten: Namen und Einheiten der bekannten Werte – Claude schreibt einen Wert, den es schon gibt, genau so (nur Antwort).",
+      "fields": {}
+    },
+    "befund": {
+      "name": "Befund ändern",
+      "description": "Für wen ein Befund ist (auch im peBs Assistenten) oder ob er mitzählt.",
+      "fields": {
+        "id": {
+          "name": "Befund",
+          "description": "Kennung des Befunds."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Name aus dem Haushalt."
+        },
+        "automatisch": {
+          "name": "Automatisch",
+          "description": "Wieder die Person aus der Auswertung."
+        },
+        "aus": {
+          "name": "Nicht mitzählen",
+          "description": "true = der Befund zählt nicht mit, false = zählt wieder."
+        }
+      }
+    },
+    "wert": {
+      "name": "Wert ausblenden",
+      "description": "Einen einzelnen Wert eines Befunds ausblenden (z. B. falsch gelesen) oder wieder zeigen.",
+      "fields": {
+        "befund": {
+          "name": "Befund",
+          "description": "Kennung des Befunds."
+        },
+        "wert_id": {
+          "name": "Wert",
+          "description": "Kennung des Werts im Befund (Schlüssel@Datum)."
+        },
+        "aus": {
+          "name": "Ausblenden",
+          "description": "true = ausblenden (Standard), false = wieder zeigen."
+        }
+      }
+    },
+    "zusammenfuehren": {
+      "name": "Werte zusammenführen",
+      "description": "Zwei Werte zu einem zusammenführen, wieder trennen oder einen Wert umbenennen – gilt auch für künftige Befunde.",
+      "fields": {
+        "aktion": {
+          "name": "Aktion",
+          "description": "zusammen, trennen oder umbenennen."
+        },
+        "von": {
+          "name": "Von",
+          "description": "Schlüssel des Werts, der zum anderen gehört."
+        },
+        "nach": {
+          "name": "Nach",
+          "description": "Schlüssel des Werts, der bleibt."
+        },
+        "key": {
+          "name": "Wert",
+          "description": "Schlüssel des Werts (trennen, umbenennen)."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Neuer Anzeigename (leer = wieder der Name aus dem Befund)."
+        }
+      }
+    },
+    "nachholen": {
+      "name": "Ältere Befunde nachholen",
+      "description": "Laborbefunde, die schon im peBs Assistenten oder in Paperless liegen, von Claude lesen lassen.",
+      "fields": {
+        "sofort": {
+          "name": "Sofort",
+          "description": "Die Claude-Aufgabe gleich starten."
+        }
+      }
+    },
+    "nachlesen": {
+      "name": "Befund neu lesen lassen",
+      "description": "Claude liest einen Befund noch einmal mit den Seitenbildern aus Paperless (über den peBs Assistenten).",
+      "fields": {
+        "id": {
+          "name": "Befund",
+          "description": "Kennung des Befunds."
+        },
+        "grund": {
+          "name": "Hinweis",
+          "description": "Was Claude beachten soll."
+        },
+        "sofort": {
+          "name": "Sofort",
+          "description": "Die Claude-Aufgabe gleich starten."
+        }
+      }
+    },
+    "assistent_offen": {
+      "name": "Zu entscheiden",
+      "description": "Für den peBs Assistenten: Befunde, bei denen unklar ist, für wen sie sind (nur Antwort).",
+      "fields": {
+        "mit_verworfen": {
+          "name": "Mit verworfenen",
+          "description": "Auch verworfene Einträge."
+        }
+      }
+    },
+    "assistent_entscheiden": {
+      "name": "Entscheiden",
+      "description": "Für den peBs Assistenten: eine Entscheidung übernehmen (Person wählen, nicht mitzählen).",
+      "fields": {
+        "id": {
+          "name": "Eintrag",
+          "description": "Kennung des Eintrags."
+        },
+        "aktion": {
+          "name": "Aktion",
+          "description": "person oder aus."
+        },
+        "werte": {
+          "name": "Werte",
+          "description": "Werte aus dem Formular (person)."
+        }
+      }
+    },
+    "verbund_suchen": {
+      "name": "Im Verbund suchen",
+      "description": "peBs-Verbund: Befunde zu Bezügen anderer Integrationen (dokument:…, paperless:…; nur Antwort).",
+      "fields": {
+        "bezuege": {
+          "name": "Bezüge",
+          "description": "Liste art:wert."
+        }
+      }
+    }
+  }
+}

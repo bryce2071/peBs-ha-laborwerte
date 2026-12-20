@@ -1,0 +1,162 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "peBs Laborwerte",
+        "description": "The latest lab values for each person from all lab reports, each value with its date. Claude reads the reports through peBs Assistent (1.74.0 or later); a newer value replaces the old one. Everything else is in the card."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already set up."
+    }
+  },
+  "services": {
+    "daten": {
+      "name": "Read data",
+      "description": "Everything for the card: the latest state of every value per person with the earlier ones, the reports and the state of the sources (response only, administrators only).",
+      "fields": {}
+    },
+    "aktualisieren": {
+      "name": "Refresh",
+      "description": "Read lab reports and value reading jobs from peBs Assistent now.",
+      "fields": {}
+    },
+    "namen": {
+      "name": "Known values",
+      "description": "For peBs Assistent: names and units of the known values – Claude writes a value that already exists exactly like this (response only).",
+      "fields": {}
+    },
+    "befund": {
+      "name": "Change report",
+      "description": "Who a report belongs to (also in peBs Assistent) or whether it counts.",
+      "fields": {
+        "id": {
+          "name": "Report",
+          "description": "ID of the report."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Name from the household."
+        },
+        "automatisch": {
+          "name": "Automatic",
+          "description": "Back to the person from the evaluation."
+        },
+        "aus": {
+          "name": "Do not count",
+          "description": "true = the report does not count, false = counts again."
+        }
+      }
+    },
+    "wert": {
+      "name": "Hide value",
+      "description": "Hide a single value of a report (e.g. read wrongly) or show it again.",
+      "fields": {
+        "befund": {
+          "name": "Report",
+          "description": "ID of the report."
+        },
+        "wert_id": {
+          "name": "Value",
+          "description": "ID of the value in the report (key@date)."
+        },
+        "aus": {
+          "name": "Hide",
+          "description": "true = hide (default), false = show again."
+        }
+      }
+    },
+    "zusammenfuehren": {
+      "name": "Merge values",
+      "description": "Merge two values into one, split them again or rename a value – applies to future reports too.",
+      "fields": {
+        "aktion": {
+          "name": "Action",
+          "description": "zusammen, trennen or umbenennen."
+        },
+        "von": {
+          "name": "From",
+          "description": "Key of the value that belongs to the other one."
+        },
+        "nach": {
+          "name": "To",
+          "description": "Key of the value that stays."
+        },
+        "key": {
+          "name": "Value",
+          "description": "Key of the value (split, rename)."
+        },
+        "name": {
+          "name": "Name",
+          "description": "New display name (empty = the name from the report again)."
+        }
+      }
+    },
+    "nachholen": {
+      "name": "Catch up older reports",
+      "description": "Have Claude read lab reports that are already in peBs Assistent or in Paperless.",
+      "fields": {
+        "sofort": {
+          "name": "Now",
+          "description": "Start the Claude task right away."
+        }
+      }
+    },
+    "nachlesen": {
+      "name": "Read report again",
+      "description": "Claude reads a report again with the page images from Paperless (through peBs Assistent).",
+      "fields": {
+        "id": {
+          "name": "Report",
+          "description": "ID of the report."
+        },
+        "grund": {
+          "name": "Note",
+          "description": "What Claude should pay attention to."
+        },
+        "sofort": {
+          "name": "Now",
+          "description": "Start the Claude task right away."
+        }
+      }
+    },
+    "assistent_offen": {
+      "name": "To decide",
+      "description": "For peBs Assistent: reports where it is unclear who they belong to (response only).",
+      "fields": {
+        "mit_verworfen": {
+          "name": "With discarded",
+          "description": "Include discarded entries."
+        }
+      }
+    },
+    "assistent_entscheiden": {
+      "name": "Decide",
+      "description": "For peBs Assistent: apply a decision (choose person, do not count).",
+      "fields": {
+        "id": {
+          "name": "Entry",
+          "description": "ID of the entry."
+        },
+        "aktion": {
+          "name": "Action",
+          "description": "person or aus."
+        },
+        "werte": {
+          "name": "Values",
+          "description": "Values from the form (person)."
+        }
+      }
+    },
+    "verbund_suchen": {
+      "name": "Search the network",
+      "description": "peBs network: reports for references of other integrations (dokument:…, paperless:…; response only).",
+      "fields": {
+        "bezuege": {
+          "name": "References",
+          "description": "List of type:value."
+        }
+      }
+    }
+  }
+}

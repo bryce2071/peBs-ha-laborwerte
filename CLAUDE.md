@@ -1,0 +1,59 @@
+# Hinweise für Claude
+
+## Versionsnummern und Releases
+
+- Jede Änderung an `custom_components/` bekommt eine neue Versionsnummer `x.y.z`: Fehlerbehebung → z, neue Funktion → y, große Umstellung → x.
+- Die Nummer steht an diesen Stellen und muss überall gleich sein (der Test `tests/test_paket.py` prüft das):
+  - `custom_components/pebs_laborwerte/manifest.json` („version“)
+  - `custom_components/pebs_laborwerte/const.py` (`VERSION`)
+  - `custom_components/pebs_laborwerte/frontend/pebs-laborwerte-karte.js` (`VERSION`)
+- Nach dem Push auf `main` legt die Action „Release“ (`.github/workflows/release.yml`) Tag und GitHub-Release mit dieser Nummer an (ohne „v“). Die Commit-Texte seit dem letzten Release werden zu den Release-Notes – deshalb als Betreff „x.y.z: Was ist neu“ und darunter kurz auf Deutsch, was sich ändert.
+- Ohne neue Nummer gibt es kein Release, und der Marketplace in Home Assistant bietet kein Update an. Tags und Releases nicht von Hand anlegen oder verschieben.
+- In Home Assistant installieren: warten, bis GitHub das Release zeigt (`git ls-remote --tags origin`), dann im Marketplace `update_information` und `download` für dieses Repo, danach Home Assistant neu starten – vorher prüfen, dass kein Update installiert wird und kein Backup läuft (Wunsch des Nutzers).
+
+## Datenschutz
+
+- Laborwerte sind Gesundheitsdaten. Das Repo ist öffentlich: keine echten Namen, Labore, Werte oder Befundtexte in Code, Tests oder Commits. Tests nutzen den erfundenen Haushalt in `tests/conftest.py` (Anna, Ben, Mia; Labor Musterstadt).
+- Echte Befunde nur in Home Assistant ansehen; Werte nicht in den Chat übernehmen. Gelesen werden die Befunde von der geplanten Claude-Aufgabe des peBs Assistenten, nicht im Chat.
+- Dienste aus der Oberfläche nur für Administratoren (`__init__._ausfuehren`); andere Integrationen ohne Benutzer dürfen. Der Sensor zeigt nur Anzahlen (Zustände sieht jeder Benutzer, der Verlauf bleibt in der Datenbank) – keine Werte, keine Angaben je Person (`test_sensor_ohne_werte`).
+
+## Aufbau
+
+- Reine Logik ohne Home Assistant (`python -m pytest tests`): `logik.py` – Zahlen und Referenzbereiche lesen
+  (`zahl_lesen`: ein einzelner Punkt ist ein Dezimalpunkt, Referenzbereiche gleich gelesen; `referenz_lesen`),
+  Markierung (`markierung_bestimmen`: die des Labors zuerst), Schlüssel (`schluessel`: ohne Material, `SYNONYME`),
+  Gruppen (`gruppe_von`, `const.GRUPPEN` – kurze Wortteile nur am Anfang oder Ende), Personen (`person_angleichen`,
+  `befund_person`), Befunde übernehmen (`befund_sauber`, `befund_uebernehmen`, `doppelte_entfernen`), Namen
+  (`aufloesen`, `zusammenfuehren`, `trennen`, `umbenennen` – der Schlüssel des neuen Namens zeigt auf den Wert, damit
+  Claude ihn künftig so schreiben darf), der neueste Stand (`stand_rechnen`), „Zu entscheiden“ (`entscheidungen`),
+  Claude (`namen_fuer_claude`), Verbund (`verbund_suchen`).
+- Home-Assistant-Teil: `kern.py` (Speicher `.storage/pebs_laborwerte`, Zeitplan, Signale, Dienste, Fundstellen der Karten),
+  `quellen.py` (Dienste des peBs Assistenten), `__init__.py` (Dienste nur für Administratoren, Websocket
+  `pebs_laborwerte/ort` und `/abonnieren`, Karte), `sensor.py`, `config_flow.py`, Karte in `frontend/`.
+- Kennungen: Befund = Kennung des Dokuments im Assistenten („d…“), auch wenn er über „Werte lesen“ nachgeholt wurde;
+  `p<Paperless-Kennung>` für Befunde nur in Paperless. Wert im Befund = `logik.wert_id` (`<Schlüssel>@<Datum des Werts>`)
+  zum Ausblenden. Speicher: `befunde`, `hand` (je Befund `person`, `aus`, `aus_werte`), `namen` (je Schlüssel `zu`,
+  `name`), `lesen` (Stand der Aufträge, `uebernommen`), `nachholen`, `entschieden`.
+- Neu gelesen (`werte_lesen` mit Schlüssel „d…“) bleibt, bis der Assistent das Dokument neu auswertet
+  (`kern._belege_uebernehmen` vergleicht `lesen[…].uebernommen` mit `stand`) – wie in peBs Einkäufe.
+- Person ändern: liegt der Befund als Dokument im Assistenten, über `pebs_assistent.person` (gilt dann überall: Assistent,
+  Kostenaufstellung, hier); sonst `hand[…].person`.
+- Karte: Bausteine „Position halten“, „Rückmeldung beim Speichern“, „Animierter Aktualisieren-Knopf“, „✕ zum Leeren“,
+  „Markieren und kopieren“, „Weitergeben“, „Verbund“ sind dieselben wie in allen peBs-Karten (übernommen aus peBs
+  Einkäufe 1.6.0) – Änderungen dort hierher mitziehen. Von selbst rollt die Karte nur über `PebsPosition.zeigen` – kein
+  `scrollIntoView`. Neue Funktionen in den zugeklappten Erklärungen der Karte beschreiben (`_hilfe`, Wunsch des
+  Nutzers). Gruppen kommen von der Integration (`daten.gruppen`), nicht fest in der Karte.
+
+## Zusammenspiel mit dem peBs Assistenten (dort mitziehen, wenn sich etwas ändert)
+
+- **peBs Assistent** (ab 1.74.0): liest `pebs_assistent.labor_belege` (je Befund `id`, `labor`, `paperless_id`, `titel`,
+  `person`, `stand`, `datum`, `abgeschlossen`; Regeln für Claude `logik.LABOR_ANLEITUNG` dort, Feld `labor` = {datum,
+  labor, fuer, werte [{name, wert, einheit, referenz, markierung, datum}], sicherheit, hinweis}), gibt Aufträge über
+  `pebs_assistent.werte_lesen` mit `art: labor` (Schlüssel = Befund-Kennung) und `pebs_assistent.labor_nachholen`
+  (`bekannte`, `bekannte_dokumente`, `max`); Antworten über `werte_lesen` `stand` (`labor`, `dok`, `person`). Der
+  Assistent holt `namen` (Feld `labor_namen` für Claude) und springt mit `window.pebsLaborwerte.oeffnen(hass,
+  { dokument })` (Chip „N Laborwerte“ am Dokument). Signal `pebs_assistent_neu`, Ereignis
+  `pebs_assistent_werte_gelesen` (`herkunft` = pebs_laborwerte). „Zu entscheiden“ über `assistent_offen`/
+  `assistent_entscheiden` (Gruppe `person`, Feld `typ: "auswahl"`).
+- **peBs-Verbund**: Dienst `verbund_suchen` (Bezüge `dokument:`, `paperless:` → Befunde mit Link `pebs_labor`), in der
+  Karte `PebsVerbund` unter jedem aufgeklappten Wert und Befund. Keine eigenen Einträge (kein `verbund_eintraege`).
