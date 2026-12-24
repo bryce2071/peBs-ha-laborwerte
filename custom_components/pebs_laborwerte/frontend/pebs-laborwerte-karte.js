@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.0.1";
+  const VERSION = "1.1.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -136,6 +136,26 @@
     .aus { opacity:.55; }
     .tip { position:absolute; z-index:5; pointer-events:none; background:var(--card-background-color, #fff); color:var(--primary-text-color); border:1px solid var(--divider-color); border-radius:8px; padding:6px 8px; font-size:.78rem; box-shadow:0 2px 8px rgba(0,0,0,.18); max-width:260px; display:none; line-height:1.45; }
     a { color:var(--primary-color); }
+    .zeile .u.std { color:var(--primary-text-color); opacity:.8; }
+    .verlauf { margin:8px 0 10px; }
+    .verlauf svg { display:block; max-width:100%; height:auto; overflow:visible; }
+    .verlauf text { font-size:11px; fill:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .verlauf text.wert { fill:var(--primary-text-color); font-weight:600; font-size:12px; paint-order:stroke; stroke:var(--card-background-color, #fff); stroke-width:3px; }
+    .verlauf .zone { fill:#2e9e5b; opacity:.15; } .verlauf .grenze { stroke:#2e9e5b; stroke-width:1; stroke-dasharray:4 3; }
+    .verlauf .achse { stroke:var(--divider-color); stroke-width:1; }
+    .verlauf .linie { fill:none; stroke:var(--primary-color); stroke-width:2; stroke-linejoin:round; }
+    .verlauf .punkt { fill:var(--primary-color); stroke:var(--card-background-color, #fff); stroke-width:2; }
+    .verlauf .punkt.hoch { fill:var(--lw-hoch); } .verlauf .punkt.niedrig { fill:var(--lw-niedrig); }
+    .verlauf .treffer { fill:transparent; cursor:pointer; }
+    .verlauf .legende { display:flex; flex-wrap:wrap; gap:3px 12px; font-size:.76rem; color:var(--secondary-text-color); margin-top:2px; }
+    .verlauf .legende i { display:inline-block; width:14px; height:9px; border-radius:2px; background:rgba(46,158,91,.25); margin-right:4px; }
+    .wissen h5 { margin:10px 0 2px; font-size:.84rem; display:flex; align-items:center; gap:5px; }
+    .wissen h5:first-child { margin-top:2px; }
+    .wissen h5 ha-icon { --mdc-icon-size:16px; color:var(--primary-color); }
+    .wissen ul { margin:0; padding-left:18px; line-height:1.45; }
+    .wissen .spalten { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap:0 18px; }
+    .marke.gruen { background:rgba(46,158,91,.16); color:#1f7a45; } .dunkel .marke.gruen { color:#6fd39a; }
+    .dunkel .marke.orange { color:#ff9d66; }
     details.pebs-hilfe { border:1px dashed var(--divider-color); border-radius:10px; padding:6px 10px; margin:6px 0 8px; }
     details.pebs-hilfe > summary { cursor:pointer; list-style:none; display:flex; gap:6px; align-items:center; color:var(--primary-color); font-size:.86rem; font-weight:500; }
     details.pebs-hilfe > summary::-webkit-details-marker { display:none; }
@@ -2878,16 +2898,19 @@
       const ohne = p === OHNE;
       const werte = d.werte?.[vonDaten(p)] || [];
       const zeilen = [];
+      if (this._ansicht === "tests" && (ohne || !d.tests?.[p])) this._ansicht = ohne ? "befunde" : "werte";
       if (!ohne || werte.length) {
         zeilen.push(`<div class="uebersicht">${werte.length ? `<span><b>${werte.length}</b> Werte</span>` : ""}${reiter.ausserhalb ? `<span><b>${reiter.ausserhalb}</b> außerhalb des Referenzbereichs</span>` : ""}${reiter.letzter ? `<span>letzter Wert vom <b>${esc(datum(reiter.letzter))}</b></span>` : ""}${reiter.befunde ? `<span>${anzahl(reiter.befunde, "Befund", "Befunde")}</span>` : ""}</div>`);
       }
       zeilen.push(`<div class="leiste"><div class="chips">
           <button class="${this._ansicht === "werte" ? "an" : ""}" data-aktion="ansicht|werte"><ha-icon icon="mdi:table"></ha-icon>Werte</button>
           <button class="${this._ansicht === "befunde" ? "an" : ""}" data-aktion="ansicht|befunde"><ha-icon icon="mdi:file-document-multiple-outline"></ha-icon>Befunde</button>
+          ${ohne || !d.tests?.[p] ? "" : `<button class="${this._ansicht === "tests" ? "an" : ""}" data-aktion="ansicht|tests"><ha-icon icon="mdi:clipboard-text-search-outline"></ha-icon>Testvorschläge</button>`}
           ${this._ansicht === "werte" ? `<button class="${this._nurAuff ? "an" : ""}" data-aktion="nurAuff" title="Nur Werte außerhalb des Referenzbereichs"><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Auffällige</button>` : ""}
         </div>
-        <div class="suche"><input type="search" data-suche placeholder="${this._ansicht === "werte" ? "Wert suchen …" : "Befund suchen …"}" value="${esc(this._suche)}" aria-label="Suchen"></div></div>`);
+        ${this._ansicht === "tests" ? "" : `<div class="suche"><input type="search" data-suche placeholder="${this._ansicht === "werte" ? "Wert suchen …" : "Befund suchen …"}" value="${esc(this._suche)}" aria-label="Suchen"></div>`}</div>`);
       if (this._ansicht === "befunde") zeilen.push(this._befundeHtml(p));
+      else if (this._ansicht === "tests") zeilen.push(this._testsHtml(p));
       else zeilen.push(this._werteHtml(p, werte));
       teile.push(zeilen.join(""));
       teile.push(this._hilfeAllgemein());
@@ -2961,12 +2984,14 @@
     _wertHtml(e, p) {
       const k = `w:${e.key}`;
       const offen = this._offen.has(k);
-      const unter = [e.referenz ? `Referenz ${esc(e.referenz)}` : "", esc(datum(e.datum)),
+      const std = this._wissen(e)?.standard?.text;
+      const unter = [e.referenz ? `Referenz des Labors ${esc(e.referenz)}` : "", esc(datum(e.datum)),
         e.frueher?.length ? anzahl(e.frueher.length, "früherer Wert", "frühere Werte") : ""].filter(Boolean).join(" · ");
       return `<div class="eintrag ${this._markiert === k ? "markiert" : ""}" data-anker="${esc(k)}">
         <div class="zeile klickbar" data-aktion="wert|${esc(e.key)}" aria-expanded="${offen}">
           <div class="n">${esc(e.name)}</div>
           <div class="b ${esc(e.markierung)}">${esc(wertText(e))}${this._markeHtml(e.markierung)}</div>
+          <div class="u std">${std ? `Standard: ${esc(std)}` : e.referenz ? "Standard: wie Referenz des Labors" : "Standard: keiner hinterlegt"}</div>
           <div class="u">${unter}</div>
         </div>
         ${offen ? `<div class="det">${this._wertDetailHtml(e, p)}</div>` : ""}
@@ -2982,6 +3007,9 @@
       const teile = [];
       const b = this._befund(e.befund) || {};
       const zeilen = [{ ...e, neu: true }, ...(e.frueher || [])];
+      const w = this._wissen(e);
+      teile.push(this._verlaufHtml(e, w));
+      teile.push(this._wissenHtml(e, w));
       teile.push(`<table><thead><tr><th>Datum</th><th class="z">Wert</th><th>Referenz</th></tr></thead><tbody>${zeilen.map((x) => `<tr><td>${esc(datum(x.datum))}${x.labor ? `<div class="klein">${esc(x.labor)}</div>` : ""}</td><td class="z ${esc(x.markierung)}">${x.neu ? "<b>" : ""}${esc(wertText(x))}${x.neu ? "</b>" : ""}${this._markeHtml(x.markierung)}</td><td>${esc(x.referenz || "–")}</td></tr>`).join("")}</tbody></table>`);
       const info = [];
       if (e.markierung) info.push(e.markierung === "hoch" ? "Liegt über dem Referenzbereich des Labors." : "Liegt unter dem Referenzbereich des Labors.");
@@ -3013,6 +3041,7 @@
         id: schluessel, titel: `${e.name}: ${wertText(e)} (${datum(e.datum)})${p !== OHNE ? ` – ${p}` : ""}`,
         text: PebsWeitergeben.text(
           e.referenz ? `Referenzbereich: ${e.referenz}` : "",
+          w?.standard?.text ? `Standard (Erwachsene): ${w.standard.text}` : "",
           e.markierung ? (e.markierung === "hoch" ? "Über dem Referenzbereich" : "Unter dem Referenzbereich") : "",
           b.labor ? `Labor: ${b.labor}` : "",
           ...(e.frueher || []).slice(0, 8).map((x) => `Früher ${datum(x.datum)}: ${wertText(x)}${x.referenz ? ` (Referenz ${x.referenz})` : ""}`)),
@@ -3020,6 +3049,131 @@
       }, { kompakt: true }));
       teile.push(PebsVerbund.html(this, { herkunft: DOMAIN, id: b.id || e.befund, schluessel: PebsWeitergeben.schluessel({ quelle: HERKUNFT, id: schluessel }), bezuege: this._bezuege(b) }));
       return teile.join("");
+    }
+
+    // ------------------------------------------------------------------ Standard, Einflüsse, Verlauf (ab 1.1.0)
+    _wissen(e) {
+      return this._d.wissen?.[`${e.key}|${e.einheit || ""}`] || null;
+    }
+
+    _quelleHtml(q) {
+      return q?.url && /^https:\/\//.test(q.url) ? `<a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.name)}</a>` : "";
+    }
+
+    _wissenHtml(e, w) {
+      if (!w) return "";
+      const liste = (icon, titel, punkte) => (punkte?.length ? `<div><h5><ha-icon icon="${icon}"></ha-icon>${titel}</h5><ul>${punkte.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
+      const heben = liste("mdi:arrow-up-bold-outline", "Was den Wert hebt", w.heben);
+      const senken = liste("mdi:arrow-down-bold-outline", "Was den Wert senkt", w.senken);
+      return `<div class="box wissen">
+        <h5><ha-icon icon="mdi:information-outline"></ha-icon>${esc(w.was)}</h5>
+        <div><b>Standard (Erwachsene):</b> ${esc(w.standard.text)}</div>
+        ${w.zusatz ? `<div>${esc(w.zusatz)}</div>` : ""}
+        ${w.achtung ? `<div class="fehlertext"><b>Achtung:</b> ${esc(w.achtung)}</div>` : ""}
+        <div class="spalten">${liste("mdi:tune-variant", "Wird beeinflusst durch", w.einfluss)}${e.markierung === "hoch" ? senken + heben : heben + senken}</div>
+        <div class="klein" style="margin-top:8px">Allgemeine Hinweise, keine Diagnose. Medikamente nie selbst ändern oder absetzen. Quelle Standard: ${this._quelleHtml(w.quelle)}</div>
+      </div>`;
+    }
+
+    // Verlauf mit Zielbereich: Referenz des neuesten Befunds, sonst der Standard. Nur Messungen in derselben Einheit.
+    _verlaufHtml(e, w) {
+      const tag = (iso) => Date.parse(`${iso}T12:00:00Z`);
+      const punkte = [e, ...(e.frueher || [])]
+        .filter((x) => typeof x.zahl === "number" && (x.einheit || "") === (e.einheit || "") && Number.isFinite(tag(x.datum)))
+        .map((x) => ({ ...x, t: tag(x.datum) })).sort((a, b) => a.t - b.t);
+      if (!punkte.length) return "";
+      const labor = typeof e.unten === "number" || typeof e.oben === "number";
+      const unten = (labor ? e.unten : w?.standard?.unten) ?? null;
+      const oben = (labor ? e.oben : w?.standard?.oben) ?? null;
+      const z = (n) => n.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+      const breite = Math.round(Math.min(860, Math.max(280, (this.getBoundingClientRect?.().width || 400) - 44)));
+      const B = breite, H = 190, L = 12, R = 74, O = 22, U = 26;
+      const alle = [...punkte.map((x) => x.zahl), ...[unten, oben].filter((x) => x !== null)];
+      let min = Math.min(...alle), max = Math.max(...alle);
+      const rand = (max - min || Math.abs(max) || 1) * 0.18;
+      min = min >= 0 ? Math.max(0, min - rand) : min - rand;
+      max += rand;
+      const t0 = punkte[0].t, t1 = punkte[punkte.length - 1].t;
+      const x = (t) => (t1 === t0 ? (L + B - R) / 2 : L + 18 + ((t - t0) / (t1 - t0)) * (B - R - L - 36));
+      const y = (v) => O + (1 - (v - min) / (max - min)) * (H - O - U);
+      const teile = [];
+      if (unten !== null || oben !== null) {
+        const yo = oben === null ? O : y(oben), yu = unten === null ? H - U : y(unten);
+        teile.push(`<rect class="zone" x="${L}" y="${yo}" width="${B - R - L}" height="${Math.max(0, yu - yo)}"></rect>`);
+        const nah = unten !== null && oben !== null && yu - yo < 13;
+        for (const [v, name, yy, dy] of [[oben, "max", yo, nah ? -2 : 4], [unten, "min", yu, nah ? 10 : 4]]) {
+          if (v !== null) teile.push(`<line class="grenze" x1="${L}" x2="${B - R}" y1="${yy}" y2="${yy}"></line><text x="${B - R + 5}" y="${yy + dy}">${name} ${esc(z(v))}</text>`);
+        }
+      }
+      teile.push(`<line class="achse" x1="${L}" x2="${B - R}" y1="${H - U}" y2="${H - U}"></line>`);
+      if (punkte.length > 1) teile.push(`<polyline class="linie" points="${punkte.map((p) => `${x(p.t).toFixed(1)},${y(p.zahl).toFixed(1)}`).join(" ")}"></polyline>`);
+      let letztesDatum = -Infinity, letzterWert = -Infinity;
+      const ende = x(t1);
+      punkte.forEach((p, i) => {
+        const px = x(p.t), py = y(p.zahl), letzter = i === punkte.length - 1;
+        teile.push(`<circle class="punkt ${esc(p.markierung || "")}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5"></circle>`);
+        if (letzter || (px - letzterWert > 44 && ende - px > 44)) {
+          teile.push(`<text class="wert" text-anchor="middle" x="${px.toFixed(1)}" y="${(py - 10).toFixed(1)}">${esc(p.vergleich || "")}${esc(z(p.zahl))}</text>`);
+          letzterWert = px;
+        }
+        if (letzter || (px - letztesDatum > 56 && ende - px > 56)) {
+          teile.push(`<text text-anchor="middle" x="${px.toFixed(1)}" y="${H - 9}">${esc(p.datum.slice(5, 7))}/${esc(p.datum.slice(0, 4))}</text>`);
+          letztesDatum = px;
+        }
+        teile.push(`<circle class="treffer" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="16"><title>${esc(datum(p.datum))}: ${esc(wertText(p))}${p.referenz ? ` (Referenz ${esc(p.referenz)})` : ""}</title></circle>`);
+      });
+      const zone = unten !== null || oben !== null
+        ? `<span><i></i>Zielbereich ${labor ? "laut Labor" : "nach Standard"}: ${unten !== null && oben !== null ? `${z(unten)}–${z(oben)}` : oben !== null ? `höchstens ${z(oben)}` : `mindestens ${z(unten)}`} ${esc(e.einheit || "")}</span>`
+        : `<span>Kein eindeutiger Zielbereich hinterlegt</span>`;
+      return `<div class="verlauf"><svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="Verlauf ${esc(e.name)}: ${punkte.length} Messungen">${teile.join("")}</svg>
+        <div class="legende">${zone}${punkte.length === 1 ? "<span>Erst eine Messung – der Verlauf wächst mit jedem Befund.</span>" : "<span>Punkt antippen zeigt Datum und Wert</span>"}</div></div>`;
+    }
+
+    // ------------------------------------------------------------------ Testvorschläge (ab 1.1.0)
+    _preis(p) {
+      const z = (n) => n.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+      return z(p[0]) === z(p[1]) ? `ca. ${z(p[0])}${NB}€` : `ca. ${z(p[0])}–${z(p[1])}${NB}€`;
+    }
+
+    _testsHtml(p) {
+      const d = this._d;
+      const tests = d.tests?.[p] || [];
+      const teile = [this._hilfe("tests", "So sind die Vorschläge gemeint", [
+        "Die Liste vergleicht übliche Untersuchungen mit den Werten, die hier schon stehen: <b>fehlt</b>, <b>wieder fällig</b> oder <b>vorhanden</b>.",
+        "<b>Erst fragen, dann zahlen</b>: Mit ärztlichem Anlass zahlt meist die Krankenkasse. Der Preis gilt nur, wenn du selbst zahlst.",
+        `<b>Preise</b> sind übliche Selbstzahlerpreise je Untersuchung (ärztliche Gebührenordnung, 1,0- bis 1,15-fach, Stand ${esc(d.wissen_stand || "")}). Dazu kommt einmal die Blutabnahme (${this._preis(d.blutabnahme || [4, 5])}), eventuell eine Beratung. Ohne ärztlichen Auftrag direkt im Labor kommen 19 % Mehrwertsteuer dazu. Beispiel: ${this._quelleHtml(d.preis_quelle)}.`,
+        "Die Vorschläge gelten für <b>Erwachsene</b> und kennen weder Beschwerden noch Medikamente. Was wirklich sinnvoll ist, entscheidet die Praxis.",
+        "Aufklappen zeigt warum, wie oft und wer zahlt; mit „Als Aufgabe“ merkst du dir den Test für den nächsten Termin.",
+      ])];
+      for (const g of d.test_gruppen || []) {
+        const liste = tests.filter((t) => t.gruppe === g.key);
+        if (!liste.length) continue;
+        const offen = liste.filter((t) => t.stand !== "da");
+        const summe = offen.reduce((s, t) => [s[0] + t.preis[0], s[1] + t.preis[1]], [0, 0]);
+        teile.push(`<h4 class="gruppe"><ha-icon icon="${esc(g.icon)}"></ha-icon>${esc(g.name)}<span class="r">${!offen.length ? "alles da" : g.key === "anlass" ? `${offen.length} noch nie gemessen` : `${offen.length} offen · selbst bezahlt ${this._preis(summe)}`}</span></h4>
+          <div class="klein" style="margin:4px 4px 0">${esc(g.text)}</div><div class="liste">${liste.map((t) => this._testHtml(t, p)).join("")}</div>`);
+      }
+      return teile.join("");
+    }
+
+    _testHtml(t, p) {
+      const k = `t:${t.key}`;
+      const offen = this._offen.has(k);
+      const marke = t.stand === "da" ? `<span class="marke gruen"><ha-icon icon="mdi:check"></ha-icon>vorhanden (${esc(datum(t.letzter))})</span>`
+        : t.stand === "faellig" ? `<span class="marke orange"><ha-icon icon="mdi:calendar-clock"></ha-icon>wieder fällig (zuletzt ${esc(datum(t.letzter))})</span>`
+          : `<span class="marke ${t.gruppe === "anlass" ? "" : "orange"}"><ha-icon icon="mdi:test-tube-empty"></ha-icon>${t.gruppe === "anlass" ? "nicht gemessen" : "fehlt"}</span>`;
+      const schluessel = `labor:test:${p}:${t.key}`;
+      return `<div class="eintrag ${this._markiert === k ? "markiert" : ""}" data-anker="${esc(k)}">
+        <div class="zeile klickbar" data-aktion="test|${esc(t.key)}" aria-expanded="${offen}">
+          <div class="n">${esc(t.name)}</div><div class="b">${this._preis(t.preis)}</div>
+          <div class="u">${marke} ${esc(t.oft)}</div>
+        </div>${offen ? `<div class="det"><div>${esc(t.warum)}</div><div class="klein" style="margin-top:4px"><b>Wer zahlt:</b> ${esc(t.zahlt)} · <b>Selbst bezahlt:</b> ${this._preis(t.preis)} plus Blutabnahme${t.key === "uacr" ? " (hier nicht nötig, Urinprobe)" : ""} · ${this._quelleHtml(t.quelle)}</div>
+          ${PebsWeitergeben.knoepfe(this, { id: schluessel, titel: `Labortest ansprechen: ${t.name}`, text: PebsWeitergeben.text(t.warum, `Wie oft: ${t.oft}`, `Wer zahlt: ${t.zahlt}`, `Selbst bezahlt: ${this._preis(t.preis)}`), quelle: HERKUNFT, tags: ["Gesundheit"], fragen: true }, { kompakt: true })}</div>` : ""}
+      </div>`;
+    }
+
+    _a_test(key) {
+      this._umschalten(`t:${key}`);
     }
 
     _bezuege(b) {
@@ -3151,6 +3305,10 @@
         "<b>Neuer Wert ersetzt den alten</b>: Kommt ein Befund mit einem neueren Wert – auch wenn es nur ein einzelner Wert ist –, steht er sofort in der Tabelle. Alle anderen Werte bleiben mit ihrem eigenen Datum stehen.",
         "Es zählt das <b>Datum der Abnahme</b>, nicht das Hochladen: Lädst du einen alten Befund nach, ersetzt er keine neueren Werte – er steht dann unter „Frühere Werte“.",
         "<b>Antippen</b> klappt einen Wert auf: alle früheren Werte mit Datum, der Befund dazu, „Claude fragen“ und mehr.",
+        "<b>Standard</b> (neu in 1.1.0) unter jedem Wert: der übliche Bereich für Erwachsene. Weicht er von der Referenz des Labors ab, gilt die des Labors – sie passt zu dessen Messmethode. Bei Kindern gelten andere Bereiche.",
+        "<b>Verlauf</b> (neu in 1.1.0), aufgeklappt: Diagramm aller Messungen mit grünem Zielbereich (min und max). Es zählt die Referenz des neuesten Befunds, ohne sie der Standard. Punkt antippen zeigt Datum und Wert.",
+        "<b>Einflüsse</b> (neu in 1.1.0), aufgeklappt: was den Wert beeinflusst, was ihn hebt und was ihn senkt.",
+        "<b>Testvorschläge</b> (neu in 1.1.0): welche Untersuchungen fehlen oder wieder fällig sind, warum sie sinnvoll sind und was sie ungefähr kosten.",
         "<b>↑</b> bzw. <b>↓</b>: über bzw. unter dem Referenzbereich – so, wie das Labor es markiert hat, sonst verglichen mit dem Referenzbereich. „Auffällige“ zeigt nur diese Werte.",
         "<b>Gleicher Wert, andere Schreibweise</b> (z. B. „Glucose“ und „Glukose“) erkennt die Integration meist selbst. Sonst den Wert aufklappen und „Zusammenführen …“ – das gilt auch für alle künftigen Befunde.",
         "<b>Falsch gelesen?</b> „Diesen Wert ausblenden“ nimmt nur diesen einen Wert heraus (der davor gilt wieder); im Reiter „Befunde“ lässt Claude den ganzen Befund mit den Seitenbildern neu lesen.",
@@ -3226,7 +3384,7 @@
     }
 
     _a_ansicht(a) {
-      this._ansicht = a === "befunde" ? "befunde" : "werte";
+      this._ansicht = ["befunde", "tests"].includes(a) ? a : "werte";
       this._form = null;
       this._suche = "";
       this._darstellen();

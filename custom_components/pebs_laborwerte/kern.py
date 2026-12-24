@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import logik, quellen
+from . import logik, quellen, wissen
 from .const import (
     ASSISTENT_BELEGE,
     ASSISTENT_DOMAIN,
@@ -294,6 +294,7 @@ class Kern:
             "nachholen": self.sp["nachholen"],
             "assistent": self._hat(ASSISTENT_BELEGE), "lesen_moeglich": self._hat(ASSISTENT_LESEN),
             "nachholen_moeglich": self._hat(ASSISTENT_NACHHOLEN),
+            **wissen.daten_ergaenzen(b, dt_util.now().date()),
         }
 
     # ------------------------------------------------------------ Dienste

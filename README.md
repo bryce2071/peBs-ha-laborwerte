@@ -47,6 +47,16 @@ titel: Laborwerte   # optional
 person: Anna        # optional: diese Person zuerst
 ```
 
+## Standard, Einflüsse, Verlauf und Testvorschläge (ab 1.1.0)
+
+- **Standard** unter jedem Wert: üblicher Bereich für Erwachsene. Die Referenz des Labors hat Vorrang; ↑/↓ richten sich
+  weiter nur nach dem Labor. Umgerechnet wird nie – in einer anderen Einheit steht der Standard nur als Text.
+- **Aufgeklappt**: Verlaufsdiagramm mit Zielbereich (min/max) und was den Wert beeinflusst, hebt und senkt.
+- **Testvorschläge** je Person: fehlt, wieder fällig oder vorhanden – mit Grund, Abstand, wer zahlt und Preis für
+  Selbstzahler.
+
+Das Wissen steht mit Quellen in `wissen.py`. Es ist allgemein und ersetzt keine ärztliche Beratung.
+
 ## Datenschutz
 
 Laborwerte sind Gesundheitsdaten: Die Dienste sind aus der Oberfläche nur für Administratoren aufrufbar (andere

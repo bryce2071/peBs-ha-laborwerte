@@ -27,6 +27,11 @@
   (`aufloesen`, `zusammenfuehren`, `trennen`, `umbenennen` – der Schlüssel des neuen Namens zeigt auf den Wert, damit
   Claude ihn künftig so schreiben darf), der neueste Stand (`stand_rechnen`), „Zu entscheiden“ (`entscheidungen`),
   Claude (`namen_fuer_claude`), Verbund (`verbund_suchen`).
+- `wissen.py` (ab 1.1.0): `WISSEN` (Standardbereich je Einheit, Einflüsse, heben, senken), `ALIAS` (nur fürs Wissen –
+  `SYNONYME` dafür nicht ändern, sonst verschieben sich Schlüssel), `TESTS` (Vorschläge mit Abstand, Kostenträger, Preis
+  1,0–1,15-fache GOÄ), `STAND`. Medizinische Angaben und Preise nur mit Quelle ändern, keine Dosierungen, nichts zum
+  Ändern von Medikamenten. Tritt eine neue GOÄ in Kraft (im Gespräch: 2028), Preise neu prüfen. In der Karte:
+  `_wissenHtml`, `_verlaufHtml` (SVG, Zielbereich = Referenz des neuesten Befunds, sonst Standard), `_testsHtml`.
 - Home-Assistant-Teil: `kern.py` (Speicher `.storage/pebs_laborwerte`, Zeitplan, Signale, Dienste, Fundstellen der Karten),
   `quellen.py` (Dienste des peBs Assistenten), `__init__.py` (Dienste nur für Administratoren, Websocket
   `pebs_laborwerte/ort` und `/abonnieren`, Karte), `sensor.py`, `config_flow.py`, Karte in `frontend/`.
