@@ -69,3 +69,6 @@
   `assistent_entscheiden` (Gruppe `person`, Feld `typ: "auswahl"`).
 - **peBs-Verbund**: Dienst `verbund_suchen` (Bezüge `dokument:`, `paperless:` → Befunde mit Link `pebs_labor`), in der
   Karte `PebsVerbund` unter jedem aufgeklappten Wert und Befund. Keine eigenen Einträge (kein `verbund_eintraege`).
+- `PebsPosition` ab 1.1.1: fängt `wurzel.innerHTML = …` ab und hält die Höhe der Karte, bis die neue `ha-card` ihren
+  Inhalt zeigt (Lit zeichnet erst im nächsten Microtask – vorher rollte die Seite beim Tippen ganz nach oben); beim
+  Tippen gelten zuerst Elemente mit `data-…`/`id`, dann erst Klassen. Gleich in allen peBs-Karten (seit 24.12.2026).
