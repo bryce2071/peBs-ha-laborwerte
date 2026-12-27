@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.5.0";
+  const VERSION = "1.5.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -3458,7 +3458,7 @@
         "Die Werte stehen hier so, wie das Labor sie gedruckt hat – <b>nichts wird umgerechnet</b>. Ein Wert in einer anderen Einheit (z. B. HbA1c in % und in mmol/mol) ist ein eigener Wert.",
         "<b>Referenzbereiche</b> unterscheiden sich je Labor, Alter und Geschlecht. Ein ↑ oder ↓ ist ein Hinweis, keine Diagnose – was ein Wert bedeutet, klärt die Ärztin bzw. der Arzt.",
         "<b>Datenschutz</b>: Laborwerte sind Gesundheitsdaten. Diese Karte und ihre Dienste sind nur für Administratoren; der Sensor zeigt nur Anzahlen, keine Werte.",
-        "<b>Claude fragen</b> unter einem Wert schickt die Frage samt Wert, Referenz und früheren Werten an den peBs Assistenten – die Antwort steht danach unter dem Wert.",
+        "<b>Claude fragen</b> unter einem Wert schickt die Frage samt Wert, Referenz und früheren Werten an den peBs Assistenten – die Antwort steht danach unter dem Wert. Unter der letzten Antwort von Claude steht <b>Antworten</b>: Das Feld öffnet sich genau dort, und Claude sieht beim Antworten seine Antwort davor.",
         "<b>Dazu in anderen Integrationen</b>: Unter einem aufgeklappten Wert oder Befund steht zugeklappt, was andere peBs-Integrationen zum Befund wissen (das Dokument im Assistenten, Claude-Fragen, Aufgaben).",
       ]);
     }
