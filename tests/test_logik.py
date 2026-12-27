@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import copy
+
 from conftest import BEFUND_ALT, BEFUND_JUNI, BEFUND_MIA, BEFUND_NOVEMBER, BEFUND_OHNE, HAUSHALT
 
 from custom_components.pebs_laborwerte import logik
@@ -209,3 +211,35 @@ def test_speicher_sauber():
                                 "namen": {"a": {"zu": "b"}, "": {}}, "hand": [], "neu": 1})
     assert set(sp["befunde"]) == {"d1"} and sp["namen"] == {"a": {"zu": "b"}} and sp["hand"] == {}
     assert logik.speicher_sauber(None) == logik.speicher_leer()
+
+
+def test_doppelte_befunde():
+    """Ab 1.3.0: alle Werte gleich → von selbst; einzelne anders → fragen; Teilbefund, anderer Tag, andere Person nicht."""
+    anders = copy.deepcopy(BEFUND_JUNI)
+    anders["werte"][1]["wert"] = "182"
+    sp = _sp_mit(d1=copy.deepcopy(BEFUND_JUNI), d2=copy.deepcopy(BEFUND_JUNI), d3=anders)
+    for b in sp["befunde"].values():
+        b["person"] = "Anna"
+    liste = logik.stand_rechnen(sp, HAUSHALT)["befunde"]
+    assert logik.dubletten_aussortieren(sp, liste, "z") == 1 and sp["hand"]["d2"]["doppelt_von"] == "d1"
+    stand = logik.stand_rechnen(sp, HAUSHALT)
+    assert [m["id"] for m in logik.dubletten_meldungen(sp, stand["befunde"])] == ["d2"]
+    f = logik.dubletten_fragen(sp, stand["befunde"])
+    assert [x["id"] for x in f] == ["doppelt:d1,d3"] and len(f[0]["paar"]) == 2
+    assert [a[1] for a in f[0]["paar"][1]["angaben"] if len(a) > 2] == ["182 mg/dl"]
+    # zurückgeholt: nie wieder von selbst
+    von = logik.dublette_weg(sp["hand"]["d2"])
+    sp["verschieden"][logik.paar_schluessel("d2", von)] = {}
+    assert logik.dubletten_aussortieren(sp, logik.stand_rechnen(sp, HAUSHALT)["befunde"], "z") == 0
+    # behaltener weg: der andere zählt wieder
+    sp["hand"]["d3"] = {"aus": True, "doppelt_von": "d1", "doppelt_auto": "z"}
+    sp["befunde"].pop("d1")
+    logik.dubletten_aussortieren(sp, [], "z")
+    assert "aus" not in sp["hand"]["d3"]
+
+    teil = copy.deepcopy(BEFUND_JUNI)
+    teil["werte"] = teil["werte"][:3]
+    tag = {**copy.deepcopy(BEFUND_JUNI), "datum": "2026-06-11"}
+    sp = _sp_mit(d1=copy.deepcopy(BEFUND_JUNI), d2=teil, d3=tag, d4=copy.deepcopy(BEFUND_JUNI))
+    sp["befunde"]["d1"]["person"], sp["befunde"]["d4"]["person"] = "Anna", "Ben"
+    assert logik.dubletten_finden(sp, logik.stand_rechnen(sp, HAUSHALT)["befunde"]) == []

@@ -170,8 +170,10 @@ class Kern:
                 except quellen.QuelleFehler as err:
                     fehler.append(str(err))
             zahlen["weg"] += logik.doppelte_entfernen(self.sp)
-            self._speichern()
             self._rechnen()
+            if logik.dubletten_aussortieren(self.sp, self.berechnet["befunde"], _jetzt()):  # ab 1.3.0
+                self._rechnen()
+            self._speichern()
             self.stand.update(zeit=_jetzt(), laeuft=False, fehler=fehler, quellen=stand, grund=grund)
             if fehler:
                 _LOGGER.warning("%s: %s", NAME, "; ".join(fehler))
@@ -288,7 +290,9 @@ class Kern:
             "gruppen": [{"key": g["key"], "name": g["name"], "icon": g["icon"]} for g in GRUPPEN],
             "namen": [{"key": k, "zu": v.get("zu") or "", "name": v.get("name") or ""}
                       for k, v in sorted(self.sp["namen"].items())],
-            "offen": self.offen_anzahl(), "haushalt": self.haushalt(),
+            "offen": self.offen_anzahl(),
+            "doppelt": [e["id"].partition(":")[2].split(",")
+                        for e in logik.dubletten_fragen(self.sp, self.berechnet["befunde"])], "haushalt": self.haushalt(),
             "lesen": {bid: {k: v for k, v in x.items() if k in ("status", "antwort", "fehler", "auftrag")}
                       for bid, x in self.sp["lesen"].items()},
             "nachholen": self.sp["nachholen"],
@@ -377,7 +381,8 @@ class Kern:
                 h["aus"] = True
                 text = "Der Befund zählt nicht mehr mit."
             else:
-                h.pop("aus", None)
+                if von := logik.dublette_weg(h):  # ab 1.3.0: sonst wäre er gleich wieder doppelt
+                    self.sp["verschieden"][logik.paar_schluessel(bid, von)] = {"zeit": _jetzt()}
                 text = "Der Befund zählt wieder mit."
             await self._nach_aenderung()
             return {"ok": True, "text": text}
@@ -459,7 +464,8 @@ class Kern:
         return {"ok": False, "fehler": erg.get("fehler") or "Nicht beauftragt."}
 
     def _assistent_offen(self) -> dict[str, Any]:
-        return {"ok": True, "name": NAME, "gruppen": [
+        befunde = self.berechnet["befunde"]
+        return {"ok": True, "name": NAME, "meldungen": logik.dubletten_meldungen(self.sp, befunde), "gruppen": [
             {"key": "person", "titel": "Laborwerte: Für wen ist der Befund?", "icon": "mdi:test-tube",
              "text": "Laborbefunde, bei denen Claude nicht erkennen konnte, für wen sie sind. „Person wählen …“ "
                      "öffnet die Auswahl – die Werte kommen dann in die Tabelle dieser Person in peBs Laborwerte; die "
@@ -467,13 +473,32 @@ class Kern:
                      "„Nicht mitzählen“ nimmt den Befund aus peBs Laborwerte (z. B. wenn es gar kein Befund ist).",
              "leer": "Bei allen Laborbefunden ist klar, für wen sie sind.",
              "eintraege": logik.entscheidungen(self.berechnet, self.haushalt(), self.sp), "verworfen": []},
+            {"key": "doppelt", "titel": "Laborwerte: Befund doppelt?", "icon": "mdi:content-duplicate",
+             "text": "Zwei Laborbefunde vom selben Tag mit fast denselben Werten. Beide stehen direkt unter der Frage, "
+                     "abweichende Werte sind hervorgehoben.\n"
+                     "Sind alle Werte gleich, sortiert peBs Laborwerte den neueren selbst aus und meldet es nur.",
+             "leer": "Kein Laborbefund doppelt.", "eintraege": logik.dubletten_fragen(self.sp, befunde),
+             "verworfen": []},
         ]}
 
     async def _assistent_entscheiden(self, d: dict[str, Any]) -> dict[str, Any]:
-        eid = logik.txt(d.get("id"), 80)
+        eid = logik.txt(d.get("id"), 120)
         aktion = logik.txt(d.get("aktion"), 40)
         werte = d.get("werte") if isinstance(d.get("werte"), dict) else {}
+        if logik.txt(d.get("gruppe"), 40) == "meldung":  # ab 1.3.0: „OK“ bzw. „Zurückholen“ an „war eine Dublette“
+            h = self.sp["hand"].get(eid) or {}
+            if eid not in self.sp["befunde"] or not h.get("doppelt_auto"):
+                return {"ok": False, "fehler": "Diese Meldung gibt es nicht mehr."}
+            if aktion == "zurueck":
+                return await self._befund_aendern({"id": eid, "aus": False})
+            if aktion != "ok":
+                return {"ok": False, "fehler": "Unbekannte Aktion."}
+            h["doppelt_gesehen"] = True
+            await self._nach_aenderung()
+            return {"ok": True, "text": "Gesehen."}
         art, _, bid = eid.partition(":")
+        if art == "doppelt":
+            return await self._doppelt(bid.split(","), aktion)
         if art != "befund" or bid not in self.sp["befunde"]:
             return {"ok": False, "fehler": "Unbekannter Eintrag."}
         if aktion == "person":
@@ -486,6 +511,21 @@ class Kern:
         else:
             return {"ok": False, "fehler": "Unbekannte Aktion."}
         return {"ok": bool(erg.get("ok")), "text": erg.get("text") or "", "fehler": erg.get("fehler") or ""}
+
+    async def _doppelt(self, ids: list[str], aktion: str) -> dict[str, Any]:
+        """Antwort auf „Ist das doppelt?“: ids = [bleibt, doppelt]."""
+        if len(ids) != 2 or any(x not in self.sp["befunde"] for x in ids):
+            return {"ok": False, "fehler": "Diese Befunde gibt es nicht mehr."}
+        if aktion == "ja":
+            self.sp["hand"].setdefault(ids[1], {}).update(aus=True, doppelt_von=ids[0])
+            text = "Der doppelte Befund zählt nicht mehr mit."
+        elif aktion == "nein":
+            self.sp["verschieden"][logik.paar_schluessel(*ids)] = {"zeit": _jetzt()}
+            text = "Gemerkt: zwei verschiedene Befunde."
+        else:
+            return {"ok": False, "fehler": "Unbekannte Aktion."}
+        await self._nach_aenderung()
+        return {"ok": True, "text": text}
 
     # ------------------------------------------------------------ Wo stehen die Karten?
 

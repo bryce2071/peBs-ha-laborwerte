@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -3312,7 +3312,8 @@
       const offen = this._offen.has(k);
       const lesen = d.lesen?.[b.id];
       const chips = [];
-      if (b.aus) chips.push(`<span class="marke"><ha-icon icon="mdi:eye-off-outline"></ha-icon>zählt nicht mit</span>`);
+      if (b.aus) chips.push(`<span class="marke"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${b.doppelt_von ? "Dublette – zählt nicht mit" : "zählt nicht mit"}</span>`);
+      if ((d.doppelt || []).some((x) => x.includes(b.id))) chips.push(`<span class="marke orange" title="Entscheiden im peBs Assistenten unter „Zu tun“">doppelt?</span>`);
       if (b.sicherheit === "niedrig") chips.push(`<span class="marke orange" title="${esc(b.hinweis || "Claude war beim Lesen unsicher")}"><ha-icon icon="mdi:help-circle-outline"></ha-icon>unsicher gelesen</span>`);
       if (this._lesenLaeuft(b.id)) chips.push(`<span class="marke blau"><ha-icon icon="mdi:image-search-outline"></ha-icon>wird neu gelesen</span>`);
       const unter = [anzahl(b.anzahl, "Wert", "Werte"), QUELLE_TEXT[b.quelle] || "", b.titel && b.titel !== b.labor ? esc(b.titel) : ""].filter(Boolean).join(" · ");
@@ -3416,6 +3417,7 @@
 
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Dubletten</b> (neu in 1.3): Kommt derselbe Befund zweimal – gleicher Abnahmetag, gleiche Person und alle Werte gleich –, zählt nur noch der ältere. Das steht im peBs Assistenten oben unter „Zu tun“ nur als Meldung, mit „Zurückholen“; hier hebt „Wieder mitzählen“ es auf. Weichen einzelne Werte ab, fragt der Assistent „Ist das doppelt?“ und zeigt beide Befunde direkt darunter. Ein Endbefund mit mehr Werten als der Teilbefund ist kein Doppel.",
         "<b>Im peBs Assistenten korrigieren</b> (neu in 1.2): Dort steht unter jedem Dokument „Verarbeitet und weitergeleitet an“. „Kein Laborbefund“ zählt einen Befund hier nicht mehr mit. Rückgängig geht an derselben Stelle.",
         "Die Werte stehen hier so, wie das Labor sie gedruckt hat – <b>nichts wird umgerechnet</b>. Ein Wert in einer anderen Einheit (z. B. HbA1c in % und in mmol/mol) ist ein eigener Wert.",
         "<b>Referenzbereiche</b> unterscheiden sich je Labor, Alter und Geschlecht. Ein ↑ oder ↓ ist ein Hinweis, keine Diagnose – was ein Wert bedeutet, klärt die Ärztin bzw. der Arzt.",

@@ -20,7 +20,16 @@ from datetime import date
 import re
 from typing import Any
 
-from .const import GRUPPEN, MAX_FRUEHER, MAX_NAMEN_FUER_CLAUDE, MAX_WERTE_JE_BEFUND, ZU_ENTSCHEIDEN_MAX
+from .const import (
+    DOPPELT_ANTEIL,
+    DOPPELT_GLEICH,
+    DOPPELT_WERTE,
+    GRUPPEN,
+    MAX_FRUEHER,
+    MAX_NAMEN_FUER_CLAUDE,
+    MAX_WERTE_JE_BEFUND,
+    ZU_ENTSCHEIDEN_MAX,
+)
 
 _LEER = re.compile(r"\s+")
 _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "µ": "u", "μ": "u", "γ": "gamma",
@@ -226,7 +235,7 @@ def person_angleichen(name: Any, haushalt: list[str]) -> str:
 
 def speicher_leer() -> dict[str, Any]:
     return {"befunde": {}, "hand": {}, "namen": {}, "lesen": {}, "nachholen": {}, "entschieden": {},
-            "einstellungen": {}}
+            "einstellungen": {}, "verschieden": {}}
 
 
 def speicher_sauber(roh: Any) -> dict[str, Any]:
@@ -326,6 +335,128 @@ def doppelte_entfernen(sp: dict[str, Any]) -> int:
     for bid in weg:
         sp["befunde"].pop(bid, None)
     return len(weg)
+
+
+# ---------------------------------------------------------------- Doppelte Befunde (ab 1.3.0)
+
+def paar_schluessel(a: str, b: str) -> str:
+    return "|".join(sorted((a, b)))
+
+
+def doppelt_art(sp: dict[str, Any], a: dict[str, Any], b: dict[str, Any]) -> str:
+    """Derselbe Laborbefund zweimal? „sicher“, „unsicher“ oder „“. a, b: Befunde aus stand_rechnen. Nur bei gleichem
+    Abnahmetag und gleicher Person. Hat einer deutlich mehr Werte, ist es kein Doppel, sondern Teil- und Endbefund –
+    gleiche Werte zählen ohnehin nur einmal."""
+    if not a["datum"] or a["datum"] != b["datum"] or (a["person"] and b["person"] and a["person"] != b["person"]):
+        return ""
+    if paar_schluessel(a["id"], b["id"]) in sp["verschieden"]:
+        return ""
+
+    def werte(x: dict[str, Any]) -> dict[str, tuple[str, str]]:
+        return {f"{wert_schluessel(sp, w['name'])}@{w['datum']}": (_vergleich_text(w["wert"]), _vergleich_text(w["einheit"]))
+                for w in x["werte"]}
+
+    wa, wb = werte(a), werte(b)
+    beide = wa.keys() & wb.keys()
+    if len(beide) < DOPPELT_WERTE or len(beide) < DOPPELT_ANTEIL * max(len(wa), len(wb)):
+        return ""
+    gleich = sum(1 for k in beide if wa[k] == wb[k])
+    labor = {_vergleich_text(x["labor"]) for x in (a, b) if x["labor"]}
+    if gleich == len(beide) and len(labor) < 2 and a["person"] == b["person"]:
+        return "sicher"
+    return "unsicher" if gleich >= DOPPELT_GLEICH * len(beide) else ""
+
+
+def _doppelt_rang(sp: dict[str, Any], b: dict[str, Any]) -> tuple[Any, ...]:
+    h = sp["hand"].get(b["id"]) or {}
+    return (not (h.get("person") or h.get("aus_werte")), b["stand"] or "9999", b["id"])
+
+
+def dubletten_finden(sp: dict[str, Any], befunde: list[dict[str, Any]]) -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
+    """(sicher | unsicher, bleibt, doppelt) – es bleibt der ältere bzw. der mit deinen Änderungen."""
+    je: dict[str, list[dict[str, Any]]] = {}
+    for b in befunde:
+        if not b["aus"] and b["datum"] and b["werte"]:
+            je.setdefault(b["datum"], []).append(b)
+    aus = []
+    for liste in je.values():
+        liste = sorted(liste, key=lambda b: _doppelt_rang(sp, b))
+        weg: set[str] = set()
+        for i, a in enumerate(liste):
+            for b in liste[i + 1:]:
+                if a["id"] not in weg and b["id"] not in weg and (art := doppelt_art(sp, a, b)):
+                    aus.append((art, a, b))
+                    weg.add(b["id"])
+    return aus
+
+
+def dubletten_aussortieren(sp: dict[str, Any], befunde: list[dict[str, Any]], zeit: str) -> int:
+    """Sicher doppelte Befunde zählen von selbst nicht mehr mit – nur eine Meldung. Fehlt der behaltene inzwischen, zählt
+    der andere wieder. Rückgabe: wie viele sich geändert haben."""
+    n = 0
+    for bid, h in sp["hand"].items():
+        if h.get("doppelt_von") and bid in sp["befunde"] and h["doppelt_von"] not in sp["befunde"]:
+            dublette_weg(h)
+            n += 1
+    for art, bleibt, b in dubletten_finden(sp, befunde):
+        if art == "sicher":
+            sp["hand"].setdefault(b["id"], {}).update(aus=True, doppelt_von=bleibt["id"], doppelt_auto=zeit)
+            n += 1
+    return n
+
+
+def dublette_weg(h: dict[str, Any]) -> str:
+    """Markierung entfernen – Rückgabe: der Befund, der geblieben war."""
+    von = str(h.get("doppelt_von") or "")
+    for k in ("aus", "doppelt_von", "doppelt_auto", "doppelt_gesehen"):
+        h.pop(k, None)
+    return von
+
+
+def _befund_name(b: dict[str, Any]) -> str:
+    return "Laborbefund" + (f" {b['labor']}" if b["labor"] else "") + (f" vom {datum_de(b['datum'])}" if b["datum"] else "")
+
+
+def _dok_felder(b: dict[str, Any]) -> dict[str, Any]:
+    return {**({"dokument": b["dok"]} if b["dok"] else {}),
+            **({"paperless_id": b["paperless_id"]} if b["paperless_id"] else {})}
+
+
+def dubletten_meldungen(sp: dict[str, Any], befunde: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Feld meldungen von assistent_offen (peBs Assistent ab 1.91.0) – ohne Werte."""
+    aus = []
+    for b in befunde:
+        h = sp["hand"].get(b["id"]) or {}
+        if h.get("doppelt_auto") and h.get("aus") and not h.get("doppelt_gesehen"):
+            aus.append({"id": b["id"], "titel": f"{_befund_name(b)} war eine Dublette",
+                        "text": f"{b['anzahl']} gleiche Werte · zählt nur noch einmal", "zurueck": True, **_dok_felder(b)})
+    return aus[:ZU_ENTSCHEIDEN_MAX]
+
+
+def dubletten_fragen(sp: dict[str, Any], befunde: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """„Ist das doppelt?“ – beide Befunde direkt unter der Frage, abweichende Werte hervorgehoben."""
+    aus = []
+    for art, a, b in dubletten_finden(sp, befunde):
+        if art != "unsicher":
+            continue
+        je = [{wert_schluessel(sp, w["name"]): " ".join(x for x in (w["wert"], w["einheit"]) if x) for w in x["werte"]}
+              for x in (a, b)]
+        namen = {wert_schluessel(sp, w["name"]): w["name"] for x in (b, a) for w in x["werte"]}
+        anders = [k for k in namen if _vergleich_text(je[0].get(k, "")) != _vergleich_text(je[1].get(k, ""))]
+        paar = [{"titel": titel, "text": " · ".join(t for t in (x["titel"], x["labor"], x["person"]) if t),
+                 "angaben": [["Werte", str(x["anzahl"])],
+                             *([namen[k], w.get(k) or "fehlt", True] for k in anders[:12])], **_dok_felder(x)}
+                for titel, x, w in (("Bleibt bei „Ja“", a, je[0]), ("Zählt bei „Ja“ nicht mehr mit", b, je[1]))]
+        aus.append({
+            "id": f"doppelt:{a['id']},{b['id']}", "datum": a["datum"], "titel": f"Ist das doppelt? {_befund_name(a)}",
+            "unter": f"{a['anzahl']} und {b['anzahl']} Werte vom selben Tag",
+            "hinweis": ("Fast alle Werte sind gleich" + (f", {len(anders)} nicht" if anders else "")
+                        + ". „Ja“ behält den älteren Befund, „Nein“ lässt beide zählen."),
+            "paar": paar,
+            "aktionen": [{"key": "ja", "name": "Ja, doppelt", "icon": "mdi:check", "haupt": True},
+                         {"key": "nein", "name": "Nein, zwei Befunde", "icon": "mdi:call-split"}],
+        })
+    return aus[:ZU_ENTSCHEIDEN_MAX]
 
 
 # ---------------------------------------------------------------- Namen: zusammenführen, umbenennen
@@ -477,7 +608,8 @@ def stand_rechnen(sp: dict[str, Any], haushalt: list[str]) -> dict[str, Any]:
             "id": b["id"], "quelle": b.get("quelle") or "", "dok": b.get("dok") or "",
             "paperless_id": b.get("paperless_id"), "titel": b.get("titel") or "", "datum": b.get("datum") or "",
             "labor": b.get("labor") or "", "person": person, "person_von": von, "anzahl": len(zeile_werte),
-            "aus": bool(h.get("aus")), "stand": b.get("stand") or "", "sicherheit": b.get("sicherheit") or "",
+            "aus": bool(h.get("aus")), "doppelt_von": str(h.get("doppelt_von") or "") if h.get("aus") else "",
+            "stand": b.get("stand") or "", "sicherheit": b.get("sicherheit") or "",
             "hinweis": b.get("hinweis") or "", "werte": zeile_werte,
         })
     werte: dict[str, list[dict[str, Any]]] = {}

@@ -301,3 +301,31 @@ def test_auftrag_den_der_assistent_nicht_mehr_kennt():
 
     asyncio.run(ablauf())
 
+
+
+def test_dublette_melden_zurueckholen_und_fragen():
+    async def ablauf():
+        welt = Welt()
+        erster = welt.dokumente[0]
+        welt.dokumente.append({**copy.deepcopy(erster), "id": "d8", "paperless_id": 808, "stand": "2026-12-20T10:00:00"})
+        kern = _kern(welt)
+        await kern.async_laden()
+        await kern.aktualisieren("test")
+        r = await kern.async_dienst("assistent_offen", {})
+        assert [m["id"] for m in r["meldungen"]] == ["d8"]
+        assert not any(w["wert"] in str(r["meldungen"]) for w in erster["labor"]["werte"] if len(w["wert"]) > 2)
+        assert (await kern.async_dienst("assistent_entscheiden",
+                                        {"gruppe": "meldung", "id": "d8", "aktion": "zurueck"}))["ok"]
+        await kern.aktualisieren("test")
+        assert not next(b for b in kern.daten()["befunde"] if b["id"] == "d8")["aus"]
+        # fast gleich: fragen, „Ja“ behält den älteren
+        welt.dokumente[-1]["id"] = "d9"
+        welt.dokumente[-1]["labor"]["werte"][0]["wert"] = "9,9"
+        await kern.aktualisieren("test")
+        g = next(x for x in (await kern.async_dienst("assistent_offen", {}))["gruppen"] if x["key"] == "doppelt")
+        assert [e["id"] for e in g["eintraege"]] == [f"doppelt:{erster['id']},d9"]
+        assert (await kern.async_dienst("assistent_entscheiden",
+                                        {"gruppe": "doppelt", "id": g["eintraege"][0]["id"], "aktion": "ja"}))["ok"]
+        assert next(b for b in kern.daten()["befunde"] if b["id"] == "d9")["aus"]
+
+    asyncio.run(ablauf())

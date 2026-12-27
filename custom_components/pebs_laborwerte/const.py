@@ -6,10 +6,14 @@ from typing import Final
 
 DOMAIN: Final = "pebs_laborwerte"
 NAME: Final = "peBs Laborwerte"
-VERSION: Final = "1.2.0"
+VERSION: Final = "1.3.0"
 
 SPEICHER_SCHLUESSEL: Final = DOMAIN
 SPEICHER_VERSION: Final = 1
+# Doppelte Befunde (ab 1.3.0): so viele gemeinsame Werte, Anteil am größeren Befund, Anteil gleicher Werte für die Frage
+DOPPELT_WERTE: Final = 3
+DOPPELT_ANTEIL: Final = 0.9
+DOPPELT_GLEICH: Final = 0.7
 SIGNAL_NEU: Final = f"{DOMAIN}_neu"  # Dispatcher: neue Daten (Karte, Sensor)
 EREIGNIS_NEU: Final = f"{DOMAIN}_neu"  # Ereignis für andere Integrationen (nur Zahlen, keine Werte)
 
