@@ -594,3 +594,17 @@ def verbund_suchen(berechnet: dict[str, Any], bezuege: Any, karte: str) -> list[
             })
             break
     return treffer
+
+
+LESEN_HINWEIS = "Es enthält Laborwerte. Füll das Feld labor nach labor_anleitung mit allen Messwerten."
+
+
+def korrektur_stand(berechnet: dict[str, Any], d: dict[str, Any], karte: str) -> dict[str, Any]:
+    """Ab 1.2.0, Dienst ``verbund_korrektur`` (Vertrag in docs/verbund.md des peBs Assistenten), Aktion stand – ohne
+    Werte und ohne Person."""
+    bezuege = [f"{a}:{w}" for a, w in (("dokument", d.get("dokument")), ("paperless", d.get("paperless_id"))) if w]
+    aus = {b["id"]: bool(b["aus"]) for b in berechnet.get("befunde") or []}
+    return {"ok": True, "annehmen": "lesen", "lesen_hinweis": LESEN_HINWEIS, "posten": [
+        {"id": t["id"], "treffer": t["id"], "titel": t["titel"], "weg": aus.get(t["id"], False),
+         "text": "zählt nicht mit" if aus.get(t["id"]) else "", "weg_text": "Kein Laborbefund"}
+        for t in verbund_suchen(berechnet, bezuege, karte)]}

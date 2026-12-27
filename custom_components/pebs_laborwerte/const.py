@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "pebs_laborwerte"
 NAME: Final = "peBs Laborwerte"
-VERSION: Final = "1.1.2"
+VERSION: Final = "1.2.0"
 
 SPEICHER_SCHLUESSEL: Final = DOMAIN
 SPEICHER_VERSION: Final = 1
@@ -48,9 +48,10 @@ DIENST_ASSISTENT_OFFEN: Final = "assistent_offen"
 DIENST_ASSISTENT_ENTSCHEIDEN: Final = "assistent_entscheiden"
 # peBs-Verbund: Zentrale im peBs Assistenten (docs/verbund.md dort) – Befunde zu Bezügen anderer Integrationen
 DIENST_VERBUND_SUCHEN: Final = "verbund_suchen"
+DIENST_VERBUND_KORREKTUR: Final = "verbund_korrektur"  # ab 1.2.0
 DIENSTE: Final = (DIENST_DATEN, DIENST_AKTUALISIEREN, DIENST_NAMEN, DIENST_BEFUND, DIENST_WERT,
                   DIENST_ZUSAMMENFUEHREN, DIENST_NACHHOLEN, DIENST_NACHLESEN, DIENST_ASSISTENT_OFFEN,
-                  DIENST_ASSISTENT_ENTSCHEIDEN, DIENST_VERBUND_SUCHEN)
+                  DIENST_ASSISTENT_ENTSCHEIDEN, DIENST_VERBUND_SUCHEN, DIENST_VERBUND_KORREKTUR)
 NUR_ANTWORT: Final = (DIENST_DATEN, DIENST_NAMEN, DIENST_ASSISTENT_OFFEN, DIENST_VERBUND_SUCHEN)
 
 MAX_WERTE_JE_BEFUND: Final = 300

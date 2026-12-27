@@ -68,6 +68,7 @@ keine Angaben je Person. Das Repo enthält nur erfundene Beispiele.
 | Dienst | Zweck |
 |---|---|
 | `daten` | alles für die Karte (nur Antwort) |
+| `verbund_korrektur` | ab 1.2.0: Dokument aus dem peBs Assistenten heraus zurücknehmen, ändern oder wieder zählen |
 | `aktualisieren` | Befunde und Aufträge jetzt beim Assistenten neu lesen |
 | `namen` | bekannte Werte mit Einheit für Claude (nur Antwort) |
 | `befund` | Person (`person`, `automatisch`) oder `aus` (nicht mitzählen) |

@@ -72,3 +72,9 @@
 - `PebsPosition` ab 1.1.1: fängt `wurzel.innerHTML = …` ab und hält die Höhe der Karte, bis die neue `ha-card` ihren
   Inhalt zeigt (Lit zeichnet erst im nächsten Microtask – vorher rollte die Seite beim Tippen ganz nach oben); beim
   Tippen gelten zuerst Elemente mit `data-…`/`id`, dann erst Klassen. Gleich in allen peBs-Karten (seit 24.12.2026).
+
+## Korrigieren aus dem peBs Assistenten (ab 1.2.0)
+
+- Dienst `verbund_korrektur` (Vertrag: `docs/verbund.md` im Repo peBs-Assistent, Punkt 9; `aktion` stand | weg | zurueck |
+  aendern | annehmen, `paperless_id`/`dokument`, `id`, `wert`). „Kein Laborbefund“ zählt einen Befund hier nicht mehr mit. Code: `logik.korrektur_stand` und `kern._befund_aendern` (Feld `aus`); `LESEN_HINWEIS` für Dokumente, die der Nutzer hierher gibt.
+  Die Karte des Assistenten zeigt die Knöpfe unter „Verarbeitet und weitergeleitet an“ – ändern sich Felder, dort mitziehen.

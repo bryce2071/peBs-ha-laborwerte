@@ -196,6 +196,14 @@ def test_namen_zusammenfuehren_verbund_und_signal():
         assert (await kern.async_dienst("zusammenfuehren", {"aktion": "trennen", "key": "ldlcholesterin"}))["ok"]
         treffer = (await kern.async_dienst("verbund_suchen", {"bezuege": ["paperless:502"]}))["treffer"]
         assert [t["id"] for t in treffer] == ["d3"]
+        # ab 1.2.0: im peBs Assistenten zurücknehmen und wieder zählen
+        stand = await kern.async_dienst("verbund_korrektur", {"paperless_id": 502})
+        assert stand["posten"][0]["id"] == "d3" and not stand["posten"][0]["weg"] and stand["annehmen"] == "lesen"
+        for aktion, weg in (("weg", True), ("zurueck", False)):
+            assert (await kern.async_dienst("verbund_korrektur", {"paperless_id": 502, "id": "d3", "aktion": aktion}))["ok"]
+            stand = await kern.async_dienst("verbund_korrektur", {"paperless_id": 502})
+            assert stand["posten"][0]["weg"] is weg
+        assert not (await kern.async_dienst("verbund_korrektur", {"paperless_id": 1, "id": "d3", "aktion": "weg"}))["ok"]
         # Signal des Assistenten: kurz gesammelt, dann nur die Befunde
         welt.dokumente.append({"id": "d8", "paperless_id": 508, "titel": "Neu", "person": "Anna",
                                "stand": "2026-12-20T10:00:00", "labor": dict(BEFUND_NOVEMBER, datum="2026-12-18")})

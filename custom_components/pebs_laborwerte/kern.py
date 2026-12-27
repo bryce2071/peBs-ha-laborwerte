@@ -309,6 +309,14 @@ class Kern:
         if name == "verbund_suchen":
             return {"ok": True, "name": NAME, "karte": KARTE_TYP,
                     "treffer": logik.verbund_suchen(self.berechnet, d.get("bezuege"), KARTE_TYP)}
+        if name == "verbund_korrektur":  # ab 1.2.0: im peBs Assistenten zurücknehmen bzw. wieder zählen
+            stand = logik.korrektur_stand(self.berechnet, d, KARTE_TYP)
+            aktion = str(d.get("aktion") or "stand")
+            if aktion == "stand":
+                return {"name": NAME, **stand}
+            if aktion not in ("weg", "zurueck") or d.get("id") not in {p["id"] for p in stand["posten"]}:
+                return {"ok": False, "fehler": "Diesen Befund gibt es nicht mehr."}
+            return await self._befund_aendern({"id": d["id"], "aus": aktion == "weg"})
         if name == "befund":
             return await self._befund_aendern(d)
         if name == "wert":

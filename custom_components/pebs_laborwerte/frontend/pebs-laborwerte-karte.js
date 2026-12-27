@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.1.2";
+  const VERSION = "1.2.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -3416,6 +3416,7 @@
 
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Im peBs Assistenten korrigieren</b> (neu in 1.2): Dort steht unter jedem Dokument „Verarbeitet und weitergeleitet an“. „Kein Laborbefund“ zählt einen Befund hier nicht mehr mit. Rückgängig geht an derselben Stelle.",
         "Die Werte stehen hier so, wie das Labor sie gedruckt hat – <b>nichts wird umgerechnet</b>. Ein Wert in einer anderen Einheit (z. B. HbA1c in % und in mmol/mol) ist ein eigener Wert.",
         "<b>Referenzbereiche</b> unterscheiden sich je Labor, Alter und Geschlecht. Ein ↑ oder ↓ ist ein Hinweis, keine Diagnose – was ein Wert bedeutet, klärt die Ärztin bzw. der Arzt.",
         "<b>Datenschutz</b>: Laborwerte sind Gesundheitsdaten. Diese Karte und ihre Dienste sind nur für Administratoren; der Sensor zeigt nur Anzahlen, keine Werte.",
