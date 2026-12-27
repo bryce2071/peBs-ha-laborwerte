@@ -235,7 +235,7 @@ def person_angleichen(name: Any, haushalt: list[str]) -> str:
 
 def speicher_leer() -> dict[str, Any]:
     return {"befunde": {}, "hand": {}, "namen": {}, "lesen": {}, "nachholen": {}, "entschieden": {},
-            "einstellungen": {}, "verschieden": {}}
+            "einstellungen": {}, "verschieden": {}, "ziele": {}}
 
 
 def speicher_sauber(roh: Any) -> dict[str, Any]:
@@ -250,6 +250,8 @@ def speicher_sauber(roh: Any) -> dict[str, Any]:
                      if kennung_sauber(k) == k and isinstance(b, dict) and isinstance(b.get("werte"), list)}
     sp["namen"] = {k: v for k, v in sp["namen"].items() if isinstance(v, dict) and k}
     sp["hand"] = {k: v for k, v in sp["hand"].items() if isinstance(v, dict)}
+    sp["ziele"] = {p: {k: z for k, z in x.items() if isinstance(z, dict)} for p, x in sp["ziele"].items()
+                   if p and isinstance(x, dict)}
     return sp
 
 
@@ -583,6 +585,76 @@ def _gleich(a: dict[str, Any], b: dict[str, Any]) -> bool:
         _vergleich_text(a["einheit"]) == _vergleich_text(b["einheit"])
 
 
+# ---------------------------------------------------------------- Eigenes Ziel je Person und Wert (ab 1.5.0)
+
+def ziel_setzen(sp: dict[str, Any], person: Any, key: Any, einheit: Any, von: Any, bis: Any, notiz: Any,
+                jetzt: str) -> dict[str, Any]:
+    """Eigenes Ziel (z. B. mit der Praxis vereinbart). Gilt nur in der Einheit, in der es eingetragen wurde. Die
+    Markierung des Labors bleibt, wie sie ist. Beide Grenzen leer = Ziel entfernen."""
+    person, key = txt(person, 80), aufloesen(sp, txt(key, 80))
+    if not person or not key:
+        return {"ok": False, "fehler": "Ein Ziel braucht eine Person und einen Wert."}
+    grenzen: list[float | None] = []
+    for roh, name in ((von, "Von"), (bis, "Bis")):
+        if roh is None or not txt(roh, 40):
+            grenzen.append(None)
+            continue
+        zahl, vergleich = zahl_lesen(roh)
+        if zahl is None or vergleich or zahl < 0:
+            return {"ok": False, "fehler": f"„{name}“ bitte als einfache Zahl eintragen, z. B. 6,5."}
+        grenzen.append(zahl)
+    u, o = grenzen
+    eigene = {k: z for k, z in (sp["ziele"].get(person) or {}).items() if aufloesen(sp, k) != key}
+    if u is None and o is None:
+        text = "Eigenes Ziel entfernt – es gilt wieder der Bereich des Labors."
+    elif u is not None and o is not None and u >= o:
+        return {"ok": False, "fehler": "„Von“ muss kleiner sein als „Bis“."}
+    else:
+        eigene[key] = {"von": u, "bis": o, "einheit": txt(einheit, 40), "notiz": txt(notiz, 200), "zeit": jetzt}
+        text = "Eigenes Ziel gespeichert."
+    if eigene:
+        sp["ziele"][person] = eigene
+    else:
+        sp["ziele"].pop(person, None)
+    return {"ok": True, "text": text}
+
+
+def ziel_lage(zahl: float | None, vergleich: str, ziel: dict[str, Any]) -> str:
+    """Wo eine Messung zum eigenen Ziel liegt: „im“, „hoch“, „niedrig“ oder „“ (nicht zu sagen, z. B. „<5“ bei Ziel 2–4)."""
+    if zahl is None:
+        return ""
+    u, o = ziel.get("von"), ziel.get("bis")
+    if vergleich == "<":
+        if u is not None:
+            return "niedrig" if zahl <= u else ""
+        return "im" if zahl <= o else ""
+    if vergleich == ">":
+        if o is not None:
+            return "hoch" if zahl >= o else ""
+        return "im" if zahl >= u else ""
+    if o is not None and zahl > o:
+        return "hoch"
+    return "niedrig" if u is not None and zahl < u else "im"
+
+
+def ziel_fuer(sp: dict[str, Any], person: str, key: str, messung: dict[str, Any]) -> dict[str, Any] | None:
+    """Eigenes Ziel eines Werts mit der Lage der neuesten Messung. passt = False: andere Einheit, nicht vergleichbar."""
+    eigene = sp["ziele"].get(person) or {}
+    z = eigene.get(key) or next((x for k, x in eigene.items() if aufloesen(sp, k) == key), None)
+    if not z or (z.get("von") is None and z.get("bis") is None):
+        return None
+    passt = _einheit_gleich(z.get("einheit"), messung.get("einheit"))
+    return {"von": z.get("von"), "bis": z.get("bis"), "einheit": z.get("einheit") or "", "notiz": z.get("notiz") or "",
+            "zeit": z.get("zeit") or "", "passt": passt,
+            "lage": ziel_lage(messung.get("zahl"), messung.get("vergleich") or "", z) if passt else ""}
+
+
+def _einheit_gleich(a: Any, b: Any) -> bool:
+    def norm(x: Any) -> str:
+        return str(x or "").casefold().replace("μ", "µ").replace(" ", "")
+    return norm(a) == norm(b)
+
+
 def stand_rechnen(sp: dict[str, Any], haushalt: list[str]) -> dict[str, Any]:
     """Je Person die Tabelle: je Wert der neueste (spätestes Abnahmedatum; gleicher Tag: zuletzt ausgewertet) mit den
     früheren darunter. Dazu die Liste der Befunde und eine Übersicht je Person."""
@@ -630,6 +702,8 @@ def stand_rechnen(sp: dict[str, Any], haushalt: list[str]) -> dict[str, Any]:
                        frueher=[{k: m[k] for k in ("wert", "einheit", "referenz", "markierung", "datum", "befund",
                                                      "labor", "wert_id", "zahl", "vergleich")}
                                 for m in eindeutig[1:MAX_FRUEHER + 1]])
+        if person and (ziel := ziel_fuer(sp, person, key, neu)):
+            eintrag["ziel"] = ziel
         werte.setdefault(person, []).append(eintrag)
     reihenfolge = {g["key"]: i for i, g in enumerate(GRUPPEN)}
     for liste in werte.values():

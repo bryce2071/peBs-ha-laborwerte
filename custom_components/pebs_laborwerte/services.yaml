@@ -62,6 +62,34 @@ zusammenfuehren:
       selector:
         text:
 
+ziel:
+  fields:
+    person:
+      required: true
+      example: "Anna"
+      selector:
+        text:
+    key:
+      required: true
+      example: "hba1c"
+      selector:
+        text:
+    einheit:
+      example: "%"
+      selector:
+        text:
+    von:
+      example: "6,5"
+      selector:
+        text:
+    bis:
+      example: "7,5"
+      selector:
+        text:
+    notiz:
+      selector:
+        text:
+
 nachholen:
   fields:
     sofort:

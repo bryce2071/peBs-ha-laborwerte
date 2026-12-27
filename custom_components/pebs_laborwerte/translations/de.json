@@ -92,6 +92,36 @@
         }
       }
     },
+    "ziel": {
+      "name": "Eigenes Ziel",
+      "description": "Eigenes Ziel einer Person für einen Wert setzen. Beide Grenzen leer = Ziel entfernen.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Name der Person."
+        },
+        "key": {
+          "name": "Wert",
+          "description": "Schlüssel des Werts, z. B. hba1c."
+        },
+        "einheit": {
+          "name": "Einheit",
+          "description": "Einheit, in der das Ziel gilt."
+        },
+        "von": {
+          "name": "Von",
+          "description": "Untere Grenze (leer = keine)."
+        },
+        "bis": {
+          "name": "Bis",
+          "description": "Obere Grenze (leer = keine)."
+        },
+        "notiz": {
+          "name": "Notiz",
+          "description": "Zum Beispiel: mit der Praxis vereinbart."
+        }
+      }
+    },
     "nachholen": {
       "name": "Ältere Befunde nachholen",
       "description": "Laborbefunde, die schon im peBs Assistenten oder in Paperless liegen, von Claude lesen lassen.",

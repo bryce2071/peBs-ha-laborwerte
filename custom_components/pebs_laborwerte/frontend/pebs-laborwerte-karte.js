@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.4.0";
+  const VERSION = "1.5.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -44,6 +44,9 @@
   const wertText = (x) => [x?.wert, x?.einheit].filter(Boolean).join(NB);
   const anzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
   const personName = (p) => (p === OHNE || p === "" ? "Ohne Zuordnung" : p);
+  const zielZahl = (n) => n.toLocaleString("de-DE", { maximumFractionDigits: 3, useGrouping: false });
+  const zielText = (z) => `${z.von !== null && z.bis !== null ? `${zielZahl(z.von)}–${zielZahl(z.bis)}` : z.bis !== null ? `höchstens ${zielZahl(z.bis)}` : `mindestens ${zielZahl(z.von)}`} ${z.einheit || ""}`.trim();
+  const ZIEL_LAGE = { im: ["erreicht", "mdi:check", "gruen"], hoch: ["darüber", "mdi:arrow-up", "orange"], niedrig: ["darunter", "mdi:arrow-down", "orange"] };
   const vonDaten = (p) => (p === OHNE ? "" : p); // Reiter → Schlüssel in daten.werte
 
   const STIL = `
@@ -3101,10 +3104,17 @@
           <div class="n">${esc(e.name)}</div>
           <div class="b ${esc(e.markierung)}">${esc(wertText(e))}${this._markeHtml(e.markierung)}</div>
           <div class="u std">${std ? `Standard: ${esc(std)}` : e.referenz ? "Standard: wie Referenz des Labors" : "Standard: keiner hinterlegt"}</div>
+          ${e.ziel ? `<div class="u std">${this._zielHtml(e.ziel)}</div>` : ""}
           <div class="u">${unter}</div>
         </div>
         ${offen ? `<div class="det">${this._wertDetailHtml(e, p)}</div>` : ""}
       </div>`;
+    }
+
+    // Eigenes Ziel (ab 1.5.0): Text und Lage der neuesten Messung
+    _zielHtml(z) {
+      const l = ZIEL_LAGE[z.lage];
+      return `<b>Eigenes Ziel: ${esc(zielText(z))}</b> ${l ? `<span class="marke ${l[2]}"><ha-icon icon="${l[1]}"></ha-icon>${l[0]}</span>` : z.passt ? "" : '<span class="marke">andere Einheit – nicht vergleichbar</span>'}`;
     }
 
     _befund(bid) {
@@ -3126,7 +3136,16 @@
       info.push(`Neuester Wert aus dem Befund ${b.labor ? `von ${esc(b.labor)} ` : ""}vom ${esc(datum(b.datum || e.datum))}.`);
       teile.push(`<div class="klein" style="margin-top:6px">${info.join(" ")}</div>`);
       // Formulare
-      if (this._form?.key === e.key && this._form.art === "umbenennen") {
+      if (e.ziel?.notiz) teile.push(`<div class="klein" style="margin-top:4px"><b>Notiz zum eigenen Ziel:</b> ${esc(e.ziel.notiz)}</div>`);
+      if (this._form?.key === e.key && this._form.art === "ziel") {
+        const f = this._form.werte;
+        teile.push(`<div class="form"><h4><ha-icon icon="mdi:bullseye-arrow"></ha-icon>Eigenes Ziel für ${esc(p)}</h4>
+          <div class="klein">Trag das Ziel ein, das du mit der Praxis vereinbart hast. Eine Grenze reicht, z. B. nur „Bis“. Es gilt nur für ${esc(p)}. ↑/↓ und „Auffällige“ richten sich weiter nach dem Labor.</div>
+          <div class="feld"><label><span>Von${e.einheit ? ` (${esc(e.einheit)})` : ""}</span><input type="text" inputmode="decimal" data-f="von" maxlength="20" value="${esc(f.von)}" data-enter="zielSpeichern|${esc(e.key)}"></label>
+          <label><span>Bis${e.einheit ? ` (${esc(e.einheit)})` : ""}</span><input type="text" inputmode="decimal" data-f="bis" maxlength="20" value="${esc(f.bis)}" data-enter="zielSpeichern|${esc(e.key)}"></label></div>
+          <div class="feld"><label class="breit"><span>Notiz (freiwillig)</span><input type="text" data-f="notiz" maxlength="200" value="${esc(f.notiz)}" data-enter="zielSpeichern|${esc(e.key)}"></label></div>
+          <div class="knoepfe"><button class="k haupt" data-aktion="zielSpeichern|${esc(e.key)}"><ha-icon icon="mdi:content-save-outline"></ha-icon>Speichern</button>${e.ziel ? `<button class="k rot" data-aktion="zielWeg|${esc(e.key)}"><ha-icon icon="mdi:delete-outline"></ha-icon>Ziel entfernen</button>` : ""}<button class="k" data-aktion="formZu">Abbrechen</button></div></div>`);
+      } else if (this._form?.key === e.key && this._form.art === "umbenennen") {
         teile.push(`<div class="form"><h4><ha-icon icon="mdi:rename-outline"></ha-icon>Umbenennen</h4>
           <div class="klein">Der Name gilt für alle Personen. Claude schreibt künftige Befunde mit diesem Namen – sie landen trotzdem hier. Leer lassen = wieder der Name aus dem Befund.</div>
           <div class="feld"><label class="breit"><span>Name</span><input type="text" data-f="name" maxlength="80" value="${esc(this._form.werte.name)}" data-enter="umbenennenSpeichern|${esc(e.key)}"></label></div>
@@ -3139,6 +3158,7 @@
           <div class="knoepfe"><button class="k haupt" data-aktion="zusammenSpeichern|${esc(e.key)}"><ha-icon icon="mdi:call-merge"></ha-icon>Zusammenführen</button><button class="k" data-aktion="formZu">Abbrechen</button></div></div>`);
       }
       const k = [];
+      if (p !== OHNE) k.push(`<button class="k" data-aktion="form|ziel|${esc(e.key)}"><ha-icon icon="mdi:bullseye-arrow"></ha-icon>${e.ziel ? "Ziel ändern …" : "Eigenes Ziel …"}</button>`);
       if (b.dok && this._hass?.services?.pebs_assistent) k.push(`<button class="k" data-aktion="dokAnsehen|${esc(b.dok)}"><ha-icon icon="mdi:file-document-outline"></ha-icon>Befund ansehen</button>`);
       if (b.id) k.push(`<button class="k" data-aktion="zumBefund|${esc(b.id)}"><ha-icon icon="mdi:file-document-multiple-outline"></ha-icon>Alle Werte des Befunds</button>`);
       k.push(`<button class="k" data-aktion="form|umbenennen|${esc(e.key)}"><ha-icon icon="mdi:rename-outline"></ha-icon>Umbenennen …</button>`);
@@ -3151,6 +3171,7 @@
         text: PebsWeitergeben.text(
           e.referenz ? `Referenzbereich: ${e.referenz}` : "",
           w?.standard?.text ? `Standard (Erwachsene): ${w.standard.text}` : "",
+          e.ziel ? `Eigenes Ziel: ${zielText(e.ziel)}${ZIEL_LAGE[e.ziel.lage] ? ` (${ZIEL_LAGE[e.ziel.lage][0]})` : ""}${e.ziel.notiz ? ` – ${e.ziel.notiz}` : ""}` : "",
           e.markierung ? (e.markierung === "hoch" ? "Über dem Referenzbereich" : "Unter dem Referenzbereich") : "",
           b.labor ? `Labor: ${b.labor}` : "",
           ...(e.frueher || []).slice(0, 8).map((x) => `Früher ${datum(x.datum)}: ${wertText(x)}${x.referenz ? ` (Referenz ${x.referenz})` : ""}`)),
@@ -3184,7 +3205,7 @@
       </div>`;
     }
 
-    // Verlauf mit Zielbereich: Referenz des neuesten Befunds, sonst der Standard. Nur Messungen in derselben Einheit.
+    // Verlauf mit Zielbereich: eigenes Ziel (ab 1.5.0), sonst Referenz des neuesten Befunds, sonst der Standard. Nur Messungen in derselben Einheit.
     _verlaufHtml(e, w) {
       const tag = (iso) => Date.parse(`${iso}T12:00:00Z`);
       const punkte = [e, ...(e.frueher || [])]
@@ -3192,8 +3213,11 @@
         .map((x) => ({ ...x, t: tag(x.datum) })).sort((a, b) => a.t - b.t);
       if (!punkte.length) return "";
       const labor = typeof e.unten === "number" || typeof e.oben === "number";
-      const unten = (labor ? e.unten : w?.standard?.unten) ?? null;
-      const oben = (labor ? e.oben : w?.standard?.oben) ?? null;
+      const eigen = e.ziel?.passt ? e.ziel : null;
+      const unten = (eigen ? eigen.von : labor ? e.unten : w?.standard?.unten) ?? null;
+      const oben = (eigen ? eigen.bis : labor ? e.oben : w?.standard?.oben) ?? null;
+      // Punkte: beim eigenen Ziel nach diesem gefärbt, sonst nach der Markierung des Labors
+      const farbe = (q) => (!eigen ? q.markierung || "" : oben !== null && q.zahl > oben ? "hoch" : unten !== null && q.zahl < unten ? "niedrig" : "");
       const z = (n) => n.toLocaleString("de-DE", { maximumFractionDigits: 2 });
       const breite = Math.round(Math.min(860, Math.max(280, (this.getBoundingClientRect?.().width || 400) - 44)));
       const B = breite, H = 190, L = 12, R = 74, O = 22, U = 26;
@@ -3220,7 +3244,7 @@
       const ende = x(t1);
       punkte.forEach((p, i) => {
         const px = x(p.t), py = y(p.zahl), letzter = i === punkte.length - 1;
-        teile.push(`<circle class="punkt ${esc(p.markierung || "")}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5"></circle>`);
+        teile.push(`<circle class="punkt ${esc(farbe(p))}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5"></circle>`);
         if (letzter || (px - letzterWert > 44 && ende - px > 44)) {
           teile.push(`<text class="wert" text-anchor="middle" x="${px.toFixed(1)}" y="${(py - 10).toFixed(1)}">${esc(p.vergleich || "")}${esc(z(p.zahl))}</text>`);
           letzterWert = px;
@@ -3232,7 +3256,7 @@
         teile.push(`<circle class="treffer" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="16"><title>${esc(datum(p.datum))}: ${esc(wertText(p))}${p.referenz ? ` (Referenz ${esc(p.referenz)})` : ""}</title></circle>`);
       });
       const zone = unten !== null || oben !== null
-        ? `<span><i></i>Zielbereich ${labor ? "laut Labor" : "nach Standard"}: ${unten !== null && oben !== null ? `${z(unten)}–${z(oben)}` : oben !== null ? `höchstens ${z(oben)}` : `mindestens ${z(unten)}`} ${esc(e.einheit || "")}</span>`
+        ? `<span><i></i>${eigen ? "Eigenes Ziel" : labor ? "Zielbereich laut Labor" : "Zielbereich nach Standard"}: ${unten !== null && oben !== null ? `${z(unten)}–${z(oben)}` : oben !== null ? `höchstens ${z(oben)}` : `mindestens ${z(unten)}`} ${esc(e.einheit || "")}</span>`
         : `<span>Kein eindeutiger Zielbereich hinterlegt</span>`;
       return `<div class="verlauf"><svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="Verlauf ${esc(e.name)}: ${punkte.length} Messungen">${teile.join("")}</svg>
         <div class="legende">${zone}${punkte.length === 1 ? "<span>Erst eine Messung – der Verlauf wächst mit jedem Befund.</span>" : "<span>Punkt antippen zeigt Datum und Wert</span>"}</div></div>`;
@@ -3417,6 +3441,7 @@
         "<b>Antippen</b> klappt einen Wert auf: alle früheren Werte mit Datum, der Befund dazu, „Claude fragen“ und mehr.",
         "<b>Standard</b> (neu in 1.1.0) unter jedem Wert: der übliche Bereich für Erwachsene. Weicht er von der Referenz des Labors ab, gilt die des Labors – sie passt zu dessen Messmethode. Bei Kindern gelten andere Bereiche.",
         "<b>Verlauf</b> (neu in 1.1.0), aufgeklappt: Diagramm aller Messungen mit grünem Zielbereich (min und max). Es zählt die Referenz des neuesten Befunds, ohne sie der Standard. Punkt antippen zeigt Datum und Wert.",
+        "<b>Eigenes Ziel</b> (neu in 1.5.0): Wert aufklappen, „Eigenes Ziel …“, Von und/oder Bis eintragen, speichern. Es gilt nur für diese Person, steht unter dem Wert (erreicht, darüber oder darunter) und bestimmt im Diagramm den grünen Bereich statt der Referenz des Labors. ↑/↓ und „Auffällige“ bleiben beim Labor. Ändern oder entfernen geht an derselben Stelle.",
         "<b>Einflüsse</b> (neu in 1.1.0), aufgeklappt: was den Wert beeinflusst, was ihn hebt und was ihn senkt.",
         "<b>Testvorschläge</b> (neu in 1.1.0): welche Untersuchungen fehlen oder wieder fällig sind, warum sie sinnvoll sind und was sie ungefähr kosten.",
         "<b>↑</b> bzw. <b>↓</b>: über bzw. unter dem Referenzbereich – so, wie das Labor es markiert hat, sonst verglichen mit dem Referenzbereich. „Auffällige“ zeigt nur diese Werte.",
@@ -3562,14 +3587,36 @@
 
     _a_form(art, key) {
       const e = this._alleWerte().find((x) => x.key === key);
-      this._form = { art, key, werte: art === "umbenennen" ? { name: e?.name || "" } : { nach: "" } };
+      this._form = { art, key, werte: art === "umbenennen" ? { name: e?.name || "" }
+        : art === "ziel" ? this._zielWerte(key) : { nach: "" } };
       this._darstellen();
-      requestAnimationFrame(() => this.shadowRoot.querySelector(art === "umbenennen" ? '[data-f="name"]' : '[data-f="nach"]')?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => this.shadowRoot.querySelector({ umbenennen: '[data-f="name"]', ziel: '[data-f="von"]' }[art] || '[data-f="nach"]')?.focus({ preventScroll: true }));
     }
 
     _a_formZu() {
       this._form = null;
       this._darstellen();
+    }
+
+    // Das Ziel gehört zur gerade gezeigten Person (e kommt aus ihrer Liste, nicht aus _alleWerte)
+    _zielWerte(key) {
+      const e = (this._d.werte?.[vonDaten(this._person)] || []).find((x) => x.key === key);
+      const z = e?.ziel?.passt ? e.ziel : null;
+      return { person: vonDaten(this._person), einheit: e?.einheit || "", von: z && z.von !== null ? zielZahl(z.von) : "",
+        bis: z && z.bis !== null ? zielZahl(z.bis) : "", notiz: e?.ziel?.notiz || "" };
+    }
+
+    async _a_zielSpeichern(key, _x, knopf) {
+      const f = this._form?.werte || {};
+      if (!String(f.von || "").trim() && !String(f.bis || "").trim()) {
+        await this._sp.speichern(knopf, async () => "Bitte mindestens „Von“ oder „Bis“ eintragen.");
+        return;
+      }
+      await this._speichern(knopf, "ziel", { ...f, key }, () => { this._form = null; });
+    }
+
+    async _a_zielWeg(key, _x, knopf) {
+      await this._speichern(knopf, "ziel", { person: vonDaten(this._person), key, von: "", bis: "" }, () => { this._form = null; });
     }
 
     async _a_umbenennenSpeichern(key, _x, knopf) {

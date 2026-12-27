@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "pebs_laborwerte"
 NAME: Final = "peBs Laborwerte"
-VERSION: Final = "1.4.0"
+VERSION: Final = "1.5.0"
 
 SPEICHER_SCHLUESSEL: Final = DOMAIN
 SPEICHER_VERSION: Final = 1
@@ -46,6 +46,7 @@ DIENST_NAMEN: Final = "namen"  # für den peBs Assistenten: bekannte Namen der W
 DIENST_BEFUND: Final = "befund"  # Person eines Befunds, nicht mitzählen
 DIENST_WERT: Final = "wert"  # einen einzelnen Wert ausblenden bzw. wieder zeigen
 DIENST_ZUSAMMENFUEHREN: Final = "zusammenfuehren"  # zwei Werte zu einem, umbenennen, wieder trennen
+DIENST_ZIEL: Final = "ziel"  # ab 1.5.0: eigenes Ziel je Person und Wert
 DIENST_NACHHOLEN: Final = "nachholen"
 DIENST_NACHLESEN: Final = "nachlesen"
 DIENST_ASSISTENT_OFFEN: Final = "assistent_offen"
@@ -54,7 +55,7 @@ DIENST_ASSISTENT_ENTSCHEIDEN: Final = "assistent_entscheiden"
 DIENST_VERBUND_SUCHEN: Final = "verbund_suchen"
 DIENST_VERBUND_KORREKTUR: Final = "verbund_korrektur"  # ab 1.2.0
 DIENSTE: Final = (DIENST_DATEN, DIENST_AKTUALISIEREN, DIENST_NAMEN, DIENST_BEFUND, DIENST_WERT,
-                  DIENST_ZUSAMMENFUEHREN, DIENST_NACHHOLEN, DIENST_NACHLESEN, DIENST_ASSISTENT_OFFEN,
+                  DIENST_ZUSAMMENFUEHREN, DIENST_ZIEL, DIENST_NACHHOLEN, DIENST_NACHLESEN, DIENST_ASSISTENT_OFFEN,
                   DIENST_ASSISTENT_ENTSCHEIDEN, DIENST_VERBUND_SUCHEN, DIENST_VERBUND_KORREKTUR)
 NUR_ANTWORT: Final = (DIENST_DATEN, DIENST_NAMEN, DIENST_ASSISTENT_OFFEN, DIENST_VERBUND_SUCHEN)
 

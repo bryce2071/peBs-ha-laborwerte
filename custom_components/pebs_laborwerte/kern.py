@@ -327,6 +327,12 @@ class Kern:
             return await self._wert_aendern(d)
         if name == "zusammenfuehren":
             return await self._namen_aendern(d)
+        if name == "ziel":  # ab 1.5.0
+            erg = logik.ziel_setzen(self.sp, d.get("person"), d.get("key"), d.get("einheit"), d.get("von"),
+                                    d.get("bis"), d.get("notiz"), _jetzt())
+            if erg["ok"]:
+                await self._nach_aenderung()
+            return erg
         if name == "nachholen":
             return await self._nachholen(sofort=bool(d.get("sofort")))
         if name == "nachlesen":

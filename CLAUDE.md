@@ -32,6 +32,11 @@
   1,0–1,15-fache GOÄ), `STAND`. Medizinische Angaben und Preise nur mit Quelle ändern, keine Dosierungen, nichts zum
   Ändern von Medikamenten. Tritt eine neue GOÄ in Kraft (im Gespräch: 2028), Preise neu prüfen. In der Karte:
   `_wissenHtml`, `_verlaufHtml` (SVG, Zielbereich = Referenz des neuesten Befunds, sonst Standard), `_testsHtml`.
+- Eigenes Ziel ab 1.5.0: Speicher `ziele[<Person>][<Schlüssel>]` (`von`, `bis`, `einheit`, `notiz`, `zeit`), Dienst `ziel`
+  → `logik.ziel_setzen`; `ziel_fuer` hängt es in `stand_rechnen` als `ziel` an den Wert (`lage` im|hoch|niedrig|leer,
+  `passt` = gleiche Einheit, nie umrechnen). Zusammengeführte Schlüssel über `aufloesen`. In der Karte `_zielHtml`,
+  Formular `ziel`; im Diagramm geht das eigene Ziel vor Labor und Standard. ↑/↓, „Auffällige“ und Zähler bleiben beim
+  Labor. Ziele sind Gesundheitsdaten: nur in `daten`, nie im Sensor.
 - Home-Assistant-Teil: `kern.py` (Speicher `.storage/pebs_laborwerte`, Zeitplan, Signale, Dienste, Fundstellen der Karten),
   `quellen.py` (Dienste des peBs Assistenten), `__init__.py` (Dienste nur für Administratoren, Websocket
   `pebs_laborwerte/ort` und `/abonnieren`, Karte), `sensor.py`, `config_flow.py`, Karte in `frontend/`.

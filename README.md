@@ -73,6 +73,7 @@ keine Angaben je Person. Das Repo enthält nur erfundene Beispiele.
 | `namen` | bekannte Werte mit Einheit für Claude (nur Antwort) |
 | `befund` | Person (`person`, `automatisch`) oder `aus` (nicht mitzählen) |
 | `wert` | einen einzelnen Wert ausblenden bzw. wieder zeigen (`befund`, `wert_id`, `aus`) |
+| `ziel` | ab 1.5.0: eigenes Ziel (`person`, `key`, `einheit`, `von`, `bis`, `notiz`); beide Grenzen leer = entfernen |
 | `zusammenfuehren` | `aktion` zusammen (`von`, `nach`), trennen (`key`), umbenennen (`key`, `name`) |
 | `nachholen` | ältere Befunde an Claude geben |
 | `nachlesen` | einen Befund mit Seitenbildern neu lesen lassen (`id`, `grund`, `sofort`) |

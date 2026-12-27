@@ -92,6 +92,36 @@
         }
       }
     },
+    "ziel": {
+      "name": "Personal target",
+      "description": "Set a person's own target for a value. Both limits empty = remove the target.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Name of the person."
+        },
+        "key": {
+          "name": "Value",
+          "description": "Key of the value, e.g. hba1c."
+        },
+        "einheit": {
+          "name": "Unit",
+          "description": "Unit the target applies to."
+        },
+        "von": {
+          "name": "From",
+          "description": "Lower limit (empty = none)."
+        },
+        "bis": {
+          "name": "To",
+          "description": "Upper limit (empty = none)."
+        },
+        "notiz": {
+          "name": "Note",
+          "description": "For example: agreed with the doctor."
+        }
+      }
+    },
     "nachholen": {
       "name": "Catch up older reports",
       "description": "Have Claude read lab reports that are already in peBs Assistent or in Paperless.",
