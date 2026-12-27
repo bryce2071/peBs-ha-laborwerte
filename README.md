@@ -87,3 +87,15 @@ keine Angaben je Person. Das Repo enthält nur erfundene Beispiele.
 
 Im Marketplace von Home Assistant dieses Repository hinzufügen (Kategorie Integration), herunterladen, Home Assistant
 neu starten und die Integration „peBs Laborwerte“ hinzufügen. Voraussetzung: peBs Assistent ab 1.74.0.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).
+
+## Haftungsausschluss
+
+Privates Hobbyprojekt – kostenlos und ohne Gewähr. Die Nutzung erfolgt auf eigene Gefahr; prüfe Ergebnisse und
+Einstellungen selbst, bevor du dich darauf verlässt. Kein Medizinprodukt: Standardbereiche, Einflüsse und Testvorschläge sind allgemeine
+Informationen und ersetzen keine ärztliche Beratung.
+
+*Private hobby project, provided free of charge and without any warranty – use at your own risk.*

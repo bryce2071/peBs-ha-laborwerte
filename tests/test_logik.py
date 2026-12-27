@@ -82,7 +82,7 @@ def test_person_angleichen():
     assert logik.person_angleichen("Mia Muster", HAUSHALT) == "Mia"
     assert logik.person_angleichen("Muster, Ben", HAUSHALT) == "Ben"
     assert logik.person_angleichen("anna", HAUSHALT) == "Anna"
-    assert logik.person_angleichen("Oma Erna", HAUSHALT) == "Oma Erna"  # nicht im Haushalt: bleibt
+    assert logik.person_angleichen("Oma Hilde", HAUSHALT) == "Oma Hilde"  # nicht im Haushalt: bleibt
     assert logik.person_angleichen("", HAUSHALT) == ""
 
 

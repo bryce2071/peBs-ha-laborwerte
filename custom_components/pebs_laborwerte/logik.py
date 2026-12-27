@@ -207,7 +207,7 @@ def gruppe_von(key: str) -> str:
 
 def person_angleichen(name: Any, haushalt: list[str]) -> str:
     """Name aus dem Befund (bzw. von Claude) an die Personen in Home Assistant angleichen: gleicher Name, gleicher
-    Vorname („Peter Muster“ → „Peter“), „Muster, Peter“. Passt keiner eindeutig, bleibt der Name, wie er ist."""
+    Vorname („Max Muster“ → „Max“), „Muster, Max“. Passt keiner eindeutig, bleibt der Name, wie er ist."""
     n = txt(name, 60)
     if not n:
         return ""
