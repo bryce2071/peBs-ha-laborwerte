@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.3.0";
+  const VERSION = "1.4.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -1000,6 +1000,16 @@
       .pebs-ak-laeuft::after, .pebs-ak-laeuft.pebs-ak-rund, .pebs-ak-ok .pebs-ak-ikon, .pebs-ak-fehler { animation:none; }
     }
   `;
+
+  // ------------------------------------------------------------------ Zeile „Zuletzt aktualisiert“ (gleich in allen peBs-Karten)
+  // Steht neben jedem Aktualisieren-Knopf: immer mit Datum und Uhrzeit, z. B. „Zuletzt aktualisiert: 27.12.2026, 17:13 Uhr“.
+  // zeit: ISO-Text, Millisekunden oder leer (dann „noch nie“). Reiner Text ohne HTML.
+  const pebsStand = (zeit) => {
+    const d = new Date(typeof zeit === "string" ? zeit.trim().replace(/^(\d{4}-\d{2}-\d{2}) (?=\d)/, "$1T") : zeit || NaN);
+    if (Number.isNaN(d.getTime())) return "Zuletzt aktualisiert: noch nie";
+    const z = (n) => String(n).padStart(2, "0");
+    return `Zuletzt aktualisiert: ${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())} Uhr`;
+  };
   // ------------------------------------------------------------------ Ende „Animierter Aktualisieren-Knopf“
 
   // ------------------------------------------------------------------ Suchfeld bleibt beim Tippen stehen
@@ -2948,7 +2958,7 @@
       const reiter = this._reiter();
       PebsFeld.einsetzen(root, `<style>${STIL}</style><ha-card class="${this._dunkel ? "dunkel" : ""}">
         <div class="kopf"><ha-icon icon="mdi:test-tube"></ha-icon><div class="t">${esc(this._c.titel)}
-          <div class="stand">${st.zeit ? `Stand ${esc(zeit(st.zeit))}` : "noch nicht gelesen"}${st.laeuft ? " · wird gelesen …" : ""}</div></div>
+          <div class="stand">${st.zeit ? pebsStand(st.zeit) : "noch nicht gelesen"}${st.laeuft ? " · wird gelesen …" : ""}</div></div>
           <button class="rund" data-aktion="aktualisieren" data-pebs-ak="${st.laeuft ? "laeuft" : ""}" title="Laborbefunde jetzt beim peBs Assistenten neu lesen" aria-label="Aktualisieren"><ha-icon icon="mdi:refresh"></ha-icon></button>
           <button class="rund ${this._einst ? "an" : ""}" data-aktion="einst" title="Quellen und Einstellungen" aria-label="Einstellungen"><ha-icon icon="mdi:cog-outline"></ha-icon></button>
         </div>
@@ -3417,6 +3427,7 @@
 
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Zuletzt aktualisiert (neu in 1.4):</b> Beim ⟳ steht immer mit Datum und Uhrzeit, wann die Daten zuletzt geholt wurden. Drückst du darauf, dreht es sich, bis es fertig ist – danach steht dort die neue Zeit.",
         "<b>Dubletten</b> (neu in 1.3): Kommt derselbe Befund zweimal – gleicher Abnahmetag, gleiche Person und alle Werte gleich –, zählt nur noch der ältere. Das steht im peBs Assistenten oben unter „Zu tun“ nur als Meldung, mit „Zurückholen“; hier hebt „Wieder mitzählen“ es auf. Weichen einzelne Werte ab, fragt der Assistent „Ist das doppelt?“ und zeigt beide Befunde direkt darunter. Ein Endbefund mit mehr Werten als der Teilbefund ist kein Doppel.",
         "<b>Im peBs Assistenten korrigieren</b> (neu in 1.2): Dort steht unter jedem Dokument „Verarbeitet und weitergeleitet an“. „Kein Laborbefund“ zählt einen Befund hier nicht mehr mit. Rückgängig geht an derselben Stelle.",
         "Die Werte stehen hier so, wie das Labor sie gedruckt hat – <b>nichts wird umgerechnet</b>. Ein Wert in einer anderen Einheit (z. B. HbA1c in % und in mmol/mol) ist ein eigener Wert.",

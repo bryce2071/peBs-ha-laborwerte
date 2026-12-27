@@ -95,3 +95,13 @@
   `DOPPELT_GLEICH` → fragen; Teil- und Endbefund sind kein Doppel), `dubletten_aussortieren` nach jedem Lesen
   (`hand[id]`: aus, doppelt_von, doppelt_auto), `dubletten_meldungen` (ohne Werte), `dubletten_fragen` (Feld `paar`).
   „Wieder mitzählen“/„Nein“ merkt das Paar in `sp["verschieden"]`. Vertrag: `docs/verbund.md` im Repo peBs-Assistent.
+
+## Aktualisieren-Knopf und „Zuletzt aktualisiert“ (feste Regel für alle peBs-Karten, 27.12.2026)
+
+- Jeder Knopf, der Daten neu holt, nutzt den gemeinsamen Baustein `PebsAktualisieren` (Attribut `data-pebs-ak`, unverändert
+  aus den anderen Karten): Solange es läuft, dreht sich das ⟳; danach kurz ✓ (grün) oder rot mit dem Grund. Holt die
+  Integration von selbst Daten, setzt die Karte `data-pebs-ak="laeuft"`.
+- Beim Knopf steht immer `pebsStand(zeit)`: „Zuletzt aktualisiert: TT.MM.JJJJ, HH:MM Uhr“ – mit Datum, nicht „Stand“,
+  „heute“ oder „vor 5 Min.“. `zeit` ist der letzte gelungene Abruf der Integration; lädt der Knopf nur die Ansicht neu,
+  der Zeitpunkt dieses Ladens. Nach dem Aktualisieren muss dort die neue Zeit stehen.
+- `pebsStand` steht direkt hinter `PebsAktualisieren` und ist in allen peBs-Karten gleich.
