@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.6.0";
+  const VERSION = "1.6.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -3544,6 +3544,7 @@
 
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Nach einem Neustart (neu in 1.6.1):</b> Neu geholt wird erst, wenn Home Assistant fertig gestartet ist – ein paar Minuten danach ist alles aktuell. So hält das Einlesen den Start nicht auf.",
         "<b>Fragen an Claude als orange Zahl (neu in 1.6):</b> Hast du über „Claude fragen“ etwas gefragt, steht eine orange Zahl mit Sprechblase am Wert, Befund oder Testvorschlag und an „Werte“, „Befunde“ bzw. „Testvorschläge“ (wo du gefragt hast) – genauso links im Menü und oben am Tab. Sie zählt vom Absenden, bis du die Antwort gesehen hast (Eintrag aufklappen). Grau ist sie, wenn „Fragen an Claude“ im Balken über der Karte nicht mitzählt.",
         "<b>Zuletzt aktualisiert (neu in 1.4):</b> Beim ⟳ steht immer mit Datum und Uhrzeit, wann die Daten zuletzt geholt wurden. Drückst du darauf, dreht es sich, bis es fertig ist – danach steht dort die neue Zeit.",
         "<b>Dubletten</b> (neu in 1.3): Kommt derselbe Befund zweimal – gleicher Abnahmetag, gleiche Person und alle Werte gleich –, zählt nur noch der ältere. Das steht im peBs Assistenten oben unter „Zu tun“ nur als Meldung, mit „Zurückholen“; hier hebt „Wieder mitzählen“ es auf. Weichen einzelne Werte ab, fragt der Assistent „Ist das doppelt?“ und zeigt beide Befunde direkt darunter. Ein Endbefund mit mehr Werten als der Teilbefund ist kein Doppel.",

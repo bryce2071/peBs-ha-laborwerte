@@ -4,6 +4,9 @@ Home-Assistant-Integration: **je Person die neuesten Laborwerte aus allen Befund
 Abnahme, dem Referenzbereich des Labors und den früheren Werten. Kommt ein neuerer Wert – auch nur ein einzelner –,
 ersetzt er den alten in der Tabelle; alle anderen Werte bleiben mit ihrem eigenen Datum stehen.
 
+> **Start von Home Assistant (ab 1.6.1):** Neu geholt wird erst, wenn Home Assistant fertig gestartet ist – so hält das
+> Einlesen den Start nicht auf. Ein paar Minuten danach ist alles aktuell.
+
 ## Woher die Befunde kommen
 
 | Quelle | Was | Wie |
