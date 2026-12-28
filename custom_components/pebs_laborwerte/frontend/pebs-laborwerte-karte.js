@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.6.3";
+  const VERSION = "1.6.4";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -3558,6 +3558,7 @@
         "<b>Datenschutz</b>: Laborwerte sind Gesundheitsdaten. Diese Karte und ihre Dienste sind nur für Administratoren; der Sensor zeigt nur Anzahlen, keine Werte.",
         "<b>Claude fragen</b> unter einem Wert schickt die Frage samt Wert, Referenz und früheren Werten an den peBs Assistenten – die Antwort steht danach unter dem Wert. Unter der letzten Antwort von Claude steht <b>Antworten</b>: Das Feld öffnet sich genau dort, und Claude sieht beim Antworten seine Antwort davor.",
         "<b>Dazu in anderen Integrationen</b>: Unter einem aufgeklappten Wert oder Befund steht zugeklappt, was andere peBs-Integrationen zum Befund wissen (das Dokument im Assistenten, Claude-Fragen, Aufgaben).",
+        "<b>✕ zum Leeren:</b> Steht in einem Such- oder Eingabefeld etwas, zeigt es rechts ein ✕ – in Suchfeldern immer, in den anderen Feldern, während du darin schreibst (am Rechner auch beim Darüberfahren). Ein Tipp darauf leert das Feld; ein Suchfeld leert sich, ohne dass die Tastatur aufgeht. Strg+Z holt den Text gleich danach zurück. Datum und Uhrzeit haben kein ✕.",
       ]);
     }
 
