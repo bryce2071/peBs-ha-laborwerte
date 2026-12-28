@@ -80,7 +80,7 @@
 
 ## Korrigieren aus dem peBs Assistenten (ab 1.2.0)
 
-- Dienst `verbund_korrektur` (Vertrag: `docs/verbund.md` im Repo peBs-Assistent, Punkt 9; `aktion` stand | weg | zurueck |
+- Dienst `verbund_korrektur` (Vertrag: `docs/verbund.md` im Repo peBs-ha-assistent, Punkt 9; `aktion` stand | weg | zurueck |
   aendern | annehmen, `paperless_id`/`dokument`, `id`, `wert`). „Kein Laborbefund“ zählt einen Befund hier nicht mehr mit. Code: `logik.korrektur_stand` und `kern._befund_aendern` (Feld `aus`); `LESEN_HINWEIS` für Dokumente, die der Nutzer hierher gibt.
   Die Karte des Assistenten zeigt die Knöpfe unter „Verarbeitet und weitergeleitet an“ – ändern sich Felder, dort mitziehen.
 
@@ -93,13 +93,13 @@
     (nebeneinander, am Handy untereinander). Nur dann eine Aufgabe.
   - Anderes Datum, anderer Betrag, andere Nummer oder eine andere Person im Haushalt: kein Doppel, keine Frage.
 - Dokumente (Paperless, Synology Drive) prüft und löscht nur peBs Assistent; hier geht es um die eigenen Einträge.
-  Vorbild: Repo peBs-Assistent, `dubletten_logik.py`, `dubletten.py`, in der Karte `_dublettenHtml` und
+  Vorbild: Repo peBs-ha-assistent, `dubletten_logik.py`, `dubletten.py`, in der Karte `_dublettenHtml` und
   `_dubletteFrageHtml` (dort in der CLAUDE.md: „Dubletten ab“).
 - Umgesetzt ab 1.3.0 (`logik.py`, Abschnitt „Doppelte Befunde“): `doppelt_art` (gleicher Abnahmetag, gleiche Person,
   mindestens `DOPPELT_WERTE` gemeinsame Werte und `DOPPELT_ANTEIL` des größeren Befunds; alle gleich → sicher, ab
   `DOPPELT_GLEICH` → fragen; Teil- und Endbefund sind kein Doppel), `dubletten_aussortieren` nach jedem Lesen
   (`hand[id]`: aus, doppelt_von, doppelt_auto), `dubletten_meldungen` (ohne Werte), `dubletten_fragen` (Feld `paar`).
-  „Wieder mitzählen“/„Nein“ merkt das Paar in `sp["verschieden"]`. Vertrag: `docs/verbund.md` im Repo peBs-Assistent.
+  „Wieder mitzählen“/„Nein“ merkt das Paar in `sp["verschieden"]`. Vertrag: `docs/verbund.md` im Repo peBs-ha-assistent.
 
 ## Aktualisieren-Knopf und „Zuletzt aktualisiert“ (feste Regel für alle peBs-Karten, 27.12.2026)
 
