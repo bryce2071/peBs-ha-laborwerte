@@ -82,7 +82,12 @@ def test_gemeinsame_bausteine_vollstaendig():
     for baustein in ("class PebsPosition", "class PebsSpeichern", "class PebsAktualisieren", "class PebsLeeren",
                      "class PebsMarkieren", "class PebsWeitergeben", "class PebsVerbund"):
         assert baustein in js
-    assert "PebsPosition.anbinden(this.shadowRoot)" in js and "scrollIntoView" not in js
+    # Der gemeinsame Baustein „Auf- und Zuklappen“ (PebsKlappen) holt nach dem Zuklappen nur die Überschrift wieder ins
+    # Bild, wenn sie hinausgeschoben war – die Karte selbst rollt weiter nie.
+    a, e = js.find("class PebsKlappen"), js.find("Ende „Auf- und Zuklappen“")
+    ohne_klappen = js[:a] + js[e:] if a >= 0 and e > a else js
+    assert "PebsPosition.anbinden(this.shadowRoot)" in js and "scrollIntoView" not in ohne_klappen
+    assert "class PebsKlappen" in js and "class PebsLeiste" in js
     assert "window.pebsLaborwerte" in js and "customElements.define(TAG" in js
     assert 'data-pebs-ak=' in js  # animierter Aktualisieren-Knopf
     assert js.count("_hilfe(") >= 4  # Erklärungen zugeklappt in der Karte
