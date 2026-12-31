@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.8.1";
+  const VERSION = "1.9.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -159,6 +159,17 @@
     .wissen .spalten { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap:0 18px; }
     .marke.gruen { background:rgba(46,158,91,.16); color:#1f7a45; } .dunkel .marke.gruen { color:#6fd39a; }
     .dunkel .marke.orange { color:#ff9d66; }
+    /* Kleines Fragezeichen am Abschnitt (gleich in allen peBs-Karten mit Abschnitts-Erklärungen) */
+    .hk-knopf { flex: none; align-self: center; width: 40px; height: 40px; margin: -9px -8px -9px auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--success-color, #43a047); cursor: pointer; display: inline-grid; place-items: center; font: inherit; vertical-align: middle; }
+    .hk-knopf ha-icon, h2 .hk-knopf ha-icon, h3 .hk-knopf ha-icon, h4 .hk-knopf ha-icon { --mdc-icon-size: 22px; color: var(--success-color, #43a047); }
+    .hk-knopf:hover, .hk-knopf:focus-visible { background: color-mix(in srgb, var(--success-color, #43a047) 18%, transparent); outline: none; }
+    .hk-kopf { display: flex; align-items: center; gap: 6px; }
+    .hk-text { margin: 6px 0 8px; border: 2px solid var(--success-color, #43a047); border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--success-color, #43a047) 9%, var(--card-background-color, #fff)); font-weight: 400; text-align: left; }
+    .hk-text[hidden] { display: none; }
+    .hk-inhalt { padding: 8px 12px; font-size: 13px; line-height: 1.45; color: var(--primary-text-color); }
+    .hk-inhalt ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; } .hk-inhalt p { margin: 6px 0 0; } .hk-inhalt b { font-weight: 600; }
+    .hk-zu { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; margin: 0; padding: 2px 12px; border: 0; border-radius: 0; background: var(--success-color, #43a047); color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left; --mdc-icon-size: 16px; }
+    .hk-zu ha-icon { color: #fff; --mdc-icon-size: 16px; }
     details.pebs-hilfe { border:1px dashed var(--divider-color); border-radius:10px; padding:6px 10px; margin:6px 0 8px; }
     details.pebs-hilfe > summary { cursor:pointer; list-style:none; display:flex; gap:6px; align-items:center; color:var(--primary-color); font-size:.86rem; font-weight:500; }
     details.pebs-hilfe > summary::-webkit-details-marker { display:none; }
@@ -3852,8 +3863,14 @@
         ["mdi:robot-outline", "peBs Assistent", q.assistent?.da ? (q.assistent.alt ? "zu alt – bitte auf 1.74.0 aktualisieren" : anzahl(q.assistent.befunde || 0, "Laborbefund", "Laborbefunde") + " ausgewertet") : "nicht eingerichtet"],
         ["mdi:image-search-outline", "Werte lesen (ältere Befunde, neu lesen)", q.lesen?.da ? `${anzahl(wartend, "Auftrag wartet", "Aufträge warten")}${q.lesen.naechster_lauf ? ` · nächster Lauf ${esc(zeit(q.lesen.naechster_lauf))}` : ""}` : "–"],
       ];
+      const hk = this._hilfeK("herein", "So kommen Laborbefunde herein", [
+          "<b>Hochladen</b>: den Befund im <b>peBs Assistenten</b> hochladen (Foto, Scan z. B. mit Genius Scan, oder das PDF aus dem Patientenportal) – oder in den Ordner „00 Eingang“ in Synology Drive legen, per Mail schicken oder direkt nach Paperless. Bei der nächsten Auswertung liest Claude jeden Wert mit Einheit, Referenzbereich und Datum der Abnahme.",
+          "<b>Arztbriefe</b> mit Laborwerten zählen auch – Claude nimmt die Werte daraus, nicht den Brieftext.",
+          "<b>Für wen?</b> Claude erkennt die Person am Befund (Patient). Ist es unklar, steht der Befund im peBs Assistenten unter „Zu entscheiden“ und hier im Reiter „Ohne Zuordnung“.",
+          "<b>Ältere Befunde</b>, die schon da sind, holt „Jetzt nachholen“ (oben) – einmal antippen genügt, die Schübe folgen von selbst.",
+        ]);
       return `<div class="einst">
-        <h4><ha-icon icon="mdi:database-import-outline"></ha-icon>Quellen</h4>
+        <h4><ha-icon icon="mdi:database-import-outline"></ha-icon>Quellen${hk.knopf}</h4>${hk.text}
         ${quellen.map(([icon, t, u]) => `<div class="qz"><div><ha-icon icon="${icon}" style="--mdc-icon-size:16px"></ha-icon> ${esc(t)}</div><div></div><div class="u">${u}</div></div>`).join("")}
         ${fehler.length ? `<div class="fehlertext">${esc(fehler.join(" · "))}</div>` : ""}
         <h4><ha-icon icon="mdi:history"></ha-icon>Ältere Laborbefunde</h4>
@@ -3862,13 +3879,41 @@
         <div class="knoepfe">${d.nachholen_moeglich ? `<button class="k" data-aktion="nachholen"><ha-icon icon="mdi:history"></ha-icon>Jetzt nachholen</button>` : `<span class="klein">Braucht peBs Assistent ab 1.74.0.</span>`}</div>
         <h4><ha-icon icon="mdi:call-merge"></ha-icon>Zusammengeführte und umbenannte Werte</h4>
         ${zusammen.length || umbenannt.length ? `<table><tbody>${zusammen.map((x) => `<tr><td>„${esc(x.key)}“ gehört zu „${esc(name(x.zu))}“</td><td class="z"><button class="k" data-aktion="trennen|${esc(x.key)}"><ha-icon icon="mdi:call-split"></ha-icon>Trennen</button></td></tr>`).join("")}${umbenannt.map((x) => `<tr><td>„${esc(x.name)}“ (Schlüssel ${esc(x.key)})</td><td class="z"><button class="k" data-aktion="nameZurueck|${esc(x.key)}"><ha-icon icon="mdi:restore"></ha-icon>Name zurücksetzen</button></td></tr>`).join("")}</tbody></table>` : `<div class="klein">Keine – zusammenführen und umbenennen geht im aufgeklappten Wert.</div>`}
-        ${this._hilfe("herein", "So kommen Laborbefunde herein", [
-          "<b>Hochladen</b>: den Befund im <b>peBs Assistenten</b> hochladen (Foto, Scan z. B. mit Genius Scan, oder das PDF aus dem Patientenportal) – oder in den Ordner „00 Eingang“ in Synology Drive legen, per Mail schicken oder direkt nach Paperless. Bei der nächsten Auswertung liest Claude jeden Wert mit Einheit, Referenzbereich und Datum der Abnahme.",
-          "<b>Arztbriefe</b> mit Laborwerten zählen auch – Claude nimmt die Werte daraus, nicht den Brieftext.",
-          "<b>Für wen?</b> Claude erkennt die Person am Befund (Patient). Ist es unklar, steht der Befund im peBs Assistenten unter „Zu entscheiden“ und hier im Reiter „Ohne Zuordnung“.",
-          "<b>Ältere Befunde</b>, die schon da sind, holt „Jetzt nachholen“ (oben) – einmal antippen genügt, die Schübe folgen von selbst.",
-        ])}
       </div>`;
+    }
+
+    /* Kleines Fragezeichen am Abschnitt (ab 1.9.0, Wunsch des Nutzers vom 31.12.2026, gleich in allen peBs-Karten mit
+       Abschnitts-Erklärungen): Die Erklärung eines einzelnen Abschnitts steht nicht oben hinter dem großen Fragezeichen,
+       sondern hinter einem kleinen grünen Fragezeichen rechts in der Überschrift des Abschnitts. Liefert { knopf, text }:
+       knopf gehört in die Überschrift, text direkt darunter. Tippen öffnet und schließt ohne Neuzeichnen; was offen ist,
+       bleibt beim Neuzeichnen offen (_hkOffen). */
+    _hilfeK(key, titel, punkte, nachsatz = "") {
+      const liste = (punkte || []).filter(Boolean);
+      if (!liste.length && !nachsatz) return { knopf: "", text: "" };
+      if (!this._hkOffen) {
+        this._hkOffen = new Set();
+        (this.shadowRoot || this).addEventListener("click", (ev) => {
+          const b = ev.target && ev.target.closest ? ev.target.closest("[data-hk]") : null;
+          if (!b) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const k = b.dataset.hk, auf = !this._hkOffen.has(k), wurzel = this.shadowRoot || this;
+          if (auf) this._hkOffen.add(k); else this._hkOffen.delete(k);
+          wurzel.querySelectorAll(".hk-knopf").forEach((x) => {
+            if (x.dataset.hk !== k) return;
+            x.classList.toggle("an", auf);
+            x.setAttribute("aria-expanded", String(auf));
+            const i = x.querySelector("ha-icon");
+            if (i) i.setAttribute("icon", auf ? "mdi:help-circle" : "mdi:help-circle-outline");
+          });
+          wurzel.querySelectorAll(".hk-text").forEach((x) => { if (x.dataset.hkText === k) x.hidden = !auf; });
+        }, true);
+      }
+      const auf = this._hkOffen.has(String(key));
+      const k = String(key).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const knopf = `<button type="button" class="hk-knopf${auf ? " an" : ""}" data-hk="${k}" aria-expanded="${auf}" aria-label="Erklärung: ${titel}" title="Erklärung: ${titel}"><ha-icon icon="${auf ? "mdi:help-circle" : "mdi:help-circle-outline"}"></ha-icon></button>`;
+      const text = `<div class="hk-text" data-hk-text="${k}"${auf ? "" : " hidden"}><div class="hk-inhalt"><ul>${liste.map((p) => `<li>${p}</li>`).join("")}</ul>${nachsatz ? `<p>${nachsatz}</p>` : ""}</div><button type="button" class="hk-zu" data-hk="${k}"><ha-icon icon="mdi:chevron-up"></ha-icon>Zuklappen</button></div>`;
+      return { knopf, text };
     }
 
     _hilfe(key, titel, punkte, nachsatz = "") {
@@ -3908,6 +3953,7 @@
 
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Kleines Fragezeichen am Abschnitt (neu in 1.9):</b> Die Erklärung zu einem einzelnen Abschnitt steht jetzt direkt dort – hinter dem kleinen grünen <b>Fragezeichen</b> rechts in seiner Überschrift (in den Einstellungen bei „Quellen“: „So kommen Laborbefunde herein“). Tippen öffnet sie grün umrandet direkt darunter, ein zweiter Tipp oder „Zuklappen“ schließt sie. Das große Fragezeichen über der Karte erklärt weiter die Karte als Ganzes.",
         "<b>Fragezeichen und Zahnrad (neu in 1.8):</b> Alle Erklärungen stehen jetzt hinter dem <b>Fragezeichen</b> rechts über der Karte – immer nur die zu dem, was gerade offen ist, und darunter „Allgemein“. Das <b>Zahnrad</b> daneben öffnet die Einstellungen; dort stehen auch die Schalter „Im Menü mitzählen“. Nur die beiden Zeichen öffnen. Der Bereich geht direkt darunter auf (Erklärungen grün, Einstellungen blau umrandet) und lässt sich oben und unten über die Zeile mit dem Pfeil schließen.",
         "<b>Auf- und Zuklappen (neu in 1.8):</b> Jede aufklappbare Zeile zeigt rechts einen Doppelpfeil und reagiert auf ganzer Breite. Ist sie offen, steht an ihrem Ende die Zeile „Zuklappen“; ein Tipp auf die offene Überschrift schließt sie ebenfalls. Neu in 1.8.1: Aufklappbare Zeilen sind hinterlegt (zugeklappt grau, offen hellgrün bzw. in den Einstellungen hellblau) und schmaler, in den Einstellungen gibt es keine Trennlinien und Leerräume mehr vor den Überschriften, und die Versionsnummer steht rechts in der Kopfzeile neben dem Pfeil.",
         "<b>Nach einem Neustart (neu in 1.6.1):</b> Neu geholt wird erst, wenn Home Assistant fertig gestartet ist – ein paar Minuten danach ist alles aktuell. So hält das Einlesen den Start nicht auf.",
