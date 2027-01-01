@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.9.0";
+  const VERSION = "1.10.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -3822,6 +3822,7 @@
         const t = [];
         const haushalt = d.haushalt || [];
         t.push(`<div class="box"><div class="klein">Für wen? ${b.person ? `${esc(b.person)} – ${esc(VON_TEXT[b.person_von] || "")}` : "unklar"}${b.dok ? " · gilt auch für das Dokument im peBs Assistenten" : ""}</div>
+          ${!b.person && !b.aus && window.pebsAssistent?.da?.(this._hass) ? `<div class="knoepfe"><button class="k haupt" data-aktion="entscheiden|befund:${esc(b.id)}"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button></div>` : ""}
           <div class="pchips">${haushalt.map((n) => `<button class="${b.person === n ? "an" : ""}" data-aktion="personSetzen|${esc(b.id)}|${esc(n)}"><ha-icon icon="mdi:account-outline"></ha-icon>${esc(n)}</button>`).join("")}${b.person_von === "hand" || (b.person_von === "assistent" && b.dok) ? `<button data-aktion="personAuto|${esc(b.id)}" title="Wieder die Person aus der Auswertung"><ha-icon icon="mdi:autorenew"></ha-icon>automatisch</button>` : ""}</div></div>`);
         if (b.hinweis) t.push(`<div class="klein"><ha-icon icon="mdi:robot-outline" style="--mdc-icon-size:15px"></ha-icon> Claude: ${esc(b.hinweis)}</div>`);
         if (lesen?.antwort || lesen?.fehler) t.push(`<div class="klein">${lesen.fehler ? `<span class="fehlertext">${esc(lesen.fehler)}</span>` : `Zuletzt neu gelesen: ${esc(lesen.antwort)}`}</div>`);
@@ -3953,6 +3954,7 @@
 
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Sprung direkt zum Befund (neu in 1.10):</b> Ist bei einem Befund unklar, für wen er ist, steht in seinen Einzelheiten der Knopf <b>Im Berater entscheiden</b>. Er öffnet im peBs Assistenten unter „Zu entscheiden“ genau diesen Befund („Laborwerte: Für wen ist der Befund?“) – der Eintrag ist dort umrandet. Braucht peBs Assistent ab 1.114. Die Personen-Chips darunter bleiben: Damit änderst du eine Zuordnung nachträglich.",
         "<b>Kleines Fragezeichen am Abschnitt (neu in 1.9):</b> Die Erklärung zu einem einzelnen Abschnitt steht jetzt direkt dort – hinter dem kleinen grünen <b>Fragezeichen</b> rechts in seiner Überschrift (in den Einstellungen bei „Quellen“: „So kommen Laborbefunde herein“). Tippen öffnet sie grün umrandet direkt darunter, ein zweiter Tipp oder „Zuklappen“ schließt sie. Das große Fragezeichen über der Karte erklärt weiter die Karte als Ganzes.",
         "<b>Fragezeichen und Zahnrad (neu in 1.8):</b> Alle Erklärungen stehen jetzt hinter dem <b>Fragezeichen</b> rechts über der Karte – immer nur die zu dem, was gerade offen ist, und darunter „Allgemein“. Das <b>Zahnrad</b> daneben öffnet die Einstellungen; dort stehen auch die Schalter „Im Menü mitzählen“. Nur die beiden Zeichen öffnen. Der Bereich geht direkt darunter auf (Erklärungen grün, Einstellungen blau umrandet) und lässt sich oben und unten über die Zeile mit dem Pfeil schließen.",
         "<b>Auf- und Zuklappen (neu in 1.8):</b> Jede aufklappbare Zeile zeigt rechts einen Doppelpfeil und reagiert auf ganzer Breite. Ist sie offen, steht an ihrem Ende die Zeile „Zuklappen“; ein Tipp auf die offene Überschrift schließt sie ebenfalls. Neu in 1.8.1: Aufklappbare Zeilen sind hinterlegt (zugeklappt grau, offen hellgrün bzw. in den Einstellungen hellblau) und schmaler, in den Einstellungen gibt es keine Trennlinien und Leerräume mehr vor den Überschriften, und die Versionsnummer steht rechts in der Kopfzeile neben dem Pfeil.",
@@ -4077,8 +4079,9 @@
       if (!ok) this._meldung("Die Karte des peBs Assistenten steht auf keinem Dashboard.", true);
     }
 
-    async _a_entscheiden() {
-      const ok = await window.pebsAssistent?.oeffnen?.(this._hass, { ansicht: "entscheiden", ziel: DOMAIN, gruppe: "person", zurueck: location.pathname + location.search, zurueckText: "Zurück zu den Laborwerten", herkunft: HERKUNFT });
+    // ab 1.10.0: mit Kennung („befund:<id>“) springt der Assistent (ab 1.114) direkt zu genau diesem Befund
+    async _a_entscheiden(eintrag) {
+      const ok = await window.pebsAssistent?.oeffnen?.(this._hass, { ansicht: "entscheiden", ziel: DOMAIN, gruppe: "person", ...(eintrag ? { eintrag } : {}), zurueck: location.pathname + location.search, zurueckText: "Zurück zu den Laborwerten", herkunft: HERKUNFT });
       if (!ok) {
         this._a_person(OHNE);
         this._meldung("Die Karte des peBs Assistenten steht auf keinem Dashboard – hier zuordnen.");

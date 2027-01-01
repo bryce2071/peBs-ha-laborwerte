@@ -247,3 +247,11 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Neue Abschnitte mit eigener Erklärung genauso bauen, nicht mit `_hilfe(…)`.
 - Geprüft am 31.12.2026: Baustein für sich im Test-Browser (öffnen, schließen, Neuzeichnen, 40 px Tippfläche), die Karte
   selbst nur mit `node --check` und den Tests – nicht im Bild und nicht im echten Home Assistant.
+
+## Sprung direkt zum Eintrag im peBs Assistenten (ab 1.10.0)
+
+- Vorhaben des Nutzers (31.12.2026/1.1.2027): Fragen stehen nur im Persönlichen Assistenten, ein Tipp in der Karte
+  springt direkt zur Entscheidung (peBs Assistent ab 1.114.0, Parameter `eintrag`). Hier: In den Einzelheiten eines
+  Befunds ohne Person steht „Im Berater entscheiden“ (`entscheiden|befund:<id>` → `_a_entscheiden(eintrag)`, Gruppe
+  `person`, Kennung wie in `logik.entscheidungen`). Der Sammel-Hinweis „Ohne Zuordnung“ springt weiter zur Gruppe.
+  Die Personen-Chips bleiben (nachträglich ändern = Korrektur).
