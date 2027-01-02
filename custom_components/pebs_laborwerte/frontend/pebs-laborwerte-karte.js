@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.12.0";
+  const VERSION = "1.12.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -4241,6 +4241,7 @@
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
         "<b>Sprung direkt zum Befund (neu in 1.10):</b> Ist bei einem Befund unklar, für wen er ist, steht in seinen Einzelheiten der Knopf <b>Im Berater entscheiden</b>. Er öffnet im peBs Assistenten unter „Zu entscheiden“ genau diesen Befund („Laborwerte: Für wen ist der Befund?“) – der Eintrag ist dort umrandet. Braucht peBs Assistent ab 1.114. Die Personen-Chips darunter bleiben: Damit änderst du eine Zuordnung nachträglich.",
+        "<b>Sprung in den Berater – und genau dorthin zurück (neu mit peBs Assistent 1.126):</b> „Im Berater entscheiden“ landet genau beim betroffenen Befund. Er ist umrandet und steht oben im Bild. „Zurück zu den Laborwerten“ und die Zurück-Geste führen in dieselbe Ansicht an dieselbe Stelle – mit allem, was dort aufgeklappt, gefiltert oder gesucht war. Ist der Eintrag im Berater inzwischen erledigt oder zurückgestellt, geht es hier beim nächsten weiter. Gemerkt wird das nur auf diesem Gerät.",
         "<b>Kleines Fragezeichen am Abschnitt (neu in 1.9):</b> Die Erklärung zu einem einzelnen Abschnitt steht jetzt direkt dort – hinter dem kleinen grünen <b>Fragezeichen</b> rechts in seiner Überschrift (in den Einstellungen bei „Quellen“: „So kommen Laborbefunde herein“). Tippen öffnet sie grün umrandet direkt darunter, ein zweiter Tipp oder „Zuklappen“ schließt sie. Das große Fragezeichen über der Karte erklärt weiter die Karte als Ganzes.",
         "<b>Fragezeichen und Zahnrad (neu in 1.8):</b> Alle Erklärungen stehen jetzt hinter dem <b>Fragezeichen</b> rechts über der Karte – immer nur die zu dem, was gerade offen ist, und darunter „Allgemein“. Das <b>Zahnrad</b> daneben öffnet die Einstellungen; dort stehen auch die Schalter „Im Menü mitzählen“. Nur die beiden Zeichen öffnen. Der Bereich geht direkt darunter auf (Erklärungen grün, Einstellungen blau umrandet) und lässt sich oben und unten über die Zeile mit dem Pfeil schließen.",
         "<b>Auf- und Zuklappen (neu in 1.8):</b> Jede aufklappbare Zeile zeigt rechts einen Doppelpfeil und reagiert auf ganzer Breite. Ist sie offen, steht an ihrem Ende die Zeile „Zuklappen“; ein Tipp auf die offene Überschrift schließt sie ebenfalls. Neu in 1.8.1: Aufklappbare Zeilen sind hinterlegt (zugeklappt grau, offen hellgrün bzw. in den Einstellungen hellblau) und schmaler, in den Einstellungen gibt es keine Trennlinien und Leerräume mehr vor den Überschriften, und die Versionsnummer steht rechts in der Kopfzeile neben dem Pfeil. Neu in 1.11: Auch jeder Wert, Befund und Testvorschlag hat rechts den Doppelpfeil und unten „Zuklappen“; „Alle Werte des Befunds“ öffnet den Befund gleich darunter.",

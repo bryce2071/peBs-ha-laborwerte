@@ -288,3 +288,12 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
 
 - `_a_dokAnsehen` zeigt den Befund in der gemeinsamen Ansicht des Assistenten (`ansehen` mit `dokument`), statt dorthin zu springen;
   ohne sie wie bisher der Sprung. Feld `sprung` → Knopf „Im Assistenten“ in der Ansicht (ab Assistent 1.127.0).
+
+## Rückweg aus dem peBs Assistenten (Erklärung ab 1.12.1)
+
+- Regel des Nutzers vom 2.1.2027 für alle peBs-Karten: Ein Sprung in den Berater endet genau beim Eintrag, „Zurück zu …“ und die
+  Zurück-Geste führen wieder an dieselbe Stelle hier – ist der Eintrag dort erledigt, zum nächsten.
+- Das macht allein `pebs-rueckweg.js` im Repo peBs-ha-assistent (ab 1.126.0, Abschnitt „Sprung direkt zum Eintrag“ in dessen
+  CLAUDE.md); hier ist dafür kein Code nötig. Voraussetzung: Der Knopf trägt die Kennung in einem `data-`Merkmal, und dieselbe geht
+  als `eintrag` an `oeffnen`. Neue Felder für Reiter oder Filter dort in `FELDER` aufnehmen oder in `pebsZustand()` nennen.
+- Erklärt hinter dem Fragezeichen („Sprung in den Berater – und genau dorthin zurück“); `werkzeuge/karten_pruefen.py` prüft das.
