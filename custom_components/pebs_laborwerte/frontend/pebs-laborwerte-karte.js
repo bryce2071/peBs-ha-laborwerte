@@ -13,7 +13,7 @@
  */
 (() => {
   const TAG = "pebs-laborwerte-karte";
-  const VERSION = "1.11.0";
+  const VERSION = "1.12.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_laborwerte";
   const HERKUNFT = "peBs Laborwerte";
@@ -4255,6 +4255,10 @@
         "<b>Claude fragen</b> unter einem Wert schickt die Frage samt Wert, Referenz und früheren Werten an den peBs Assistenten – die Antwort steht danach unter dem Wert. Unter der letzten Antwort von Claude steht <b>Antworten</b>: Das Feld öffnet sich genau dort, und Claude sieht beim Antworten seine Antwort davor.",
         "<b>Dazu in anderen Integrationen</b>: Unter einem aufgeklappten Wert oder Befund steht zugeklappt, was andere peBs-Integrationen zum Befund wissen (das Dokument im Assistenten, Claude-Fragen, Aufgaben).",
         "<b>Auswahllisten von A bis Z (neu in 1.7):</b> Auswahllisten mit Namen – zum Beispiel Personen, Kategorien, Konten oder Gruppen – sind alphabetisch sortiert, ebenso die Vorschläge, die beim Tippen in einem Feld erscheinen. Umlaute stehen bei ihrem Grundbuchstaben (Ä bei A), Groß- und Kleinschreibung spielt keine Rolle. Einträge wie „alle“, „automatisch“ oder „bitte wählen“ bleiben oben, ein Eintrag zum Neuanlegen bleibt unten. Listen mit eigener Reihenfolge – Zeiträume, Jahre, Sortierung, Zustand, Einheiten – bleiben, wie sie sind.",
+        "<b>Groß ansehen und drucken (neu in 1.12):</b> „Befund ansehen“ zeigt das Dokument gleich hier groß, statt in den peBs Assistenten zu springen. Dort gibt es Plus und Minus, zwei Finger zum Zoomen und „Drucken“: Das schickt es direkt an den Drucker zu Hause (Schwarzweiß voreingestellt; Farbe, Seiten und Exemplare wählst du vorher), gespeichert wird nichts. Das Kreuz oder die Zurück-Taste schließt die Ansicht, du bist wieder an derselben Stelle. „Im Assistenten“ springt zum Eintrag im peBs Assistenten (ab 1.127).",
+        "<b>Markieren und kopieren:</b> Texte und Zahlen lange antippen (Handy, Tablet) oder mit der Maus ziehen bzw. doppelt klicken – dann wie gewohnt kopieren. Solange etwas markiert ist, zeichnet sich die Karte nicht neu, damit die Markierung bleibt; danach holt sie es nach.",
+        "<b>Ansicht bleibt stehen:</b> Was du antippst, bleibt an seiner Stelle auf dem Bildschirm – auch wenn die Karte neu zeichnet oder kurz lädt. Aufgeklapptes rollt nur so weit ins Bild, dass sein Anfang zu sehen ist.",
+        "<b>Volle Breite:</b> Die Karte nutzt immer die ganze Breite des Fensters – am Handy, am Tablet und am Rechner.",
         "<b>✕ zum Leeren:</b> Steht in einem Such- oder Eingabefeld etwas, zeigt es rechts ein ✕ – in Suchfeldern immer, in den anderen Feldern, während du darin schreibst (am Rechner auch beim Darüberfahren). Ein Tipp darauf leert das Feld; ein Suchfeld leert sich, ohne dass die Tastatur aufgeht. Strg+Z holt den Text gleich danach zurück. Datum und Uhrzeit haben kein ✕.",
       ]);
     }
@@ -4361,7 +4365,10 @@
     }
 
     async _a_dokAnsehen(dok) {
-      const ok = await window.pebsAssistent?.oeffnen?.(this._hass, { ansicht: "dokument", dokument: dok, zurueck: location.pathname + location.search, zurueckText: "Zurück zu den Laborwerten", herkunft: HERKUNFT });
+      // ab 1.12.0: gleich hier groß (zoomen, drucken) statt Sprung; „Im Assistenten“ in der Ansicht springt dorthin
+      const sprung = { ansicht: "dokument", dokument: dok, zurueck: location.pathname + location.search, zurueckText: "Zurück zu den Laborwerten", herkunft: HERKUNFT };
+      if (await window.pebsAssistent?.ansehen?.(this._hass, { dokument: dok, titel: "Laborbefund", sprung })) return;
+      const ok = await window.pebsAssistent?.oeffnen?.(this._hass, sprung);
       if (!ok) this._meldung("Die Karte des peBs Assistenten steht auf keinem Dashboard.", true);
     }
 
